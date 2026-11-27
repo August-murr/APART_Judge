@@ -1,0 +1,9 @@
+# Secrets: never commit. Each clone provides its own (see optimizer/README.md, "Fresh clone").
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/

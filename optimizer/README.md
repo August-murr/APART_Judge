@@ -1,0 +1,284 @@
+# Optimizer: long-running Claude Code tasks on Modal
+
+The optimizer runs one Claude Code session unattended in a Modal CPU sandbox, for as long as a
+task needs. It has three features:
+
+1. **Persistence.** Sandboxes are disposable. The task's files (a git repo) and Claude's
+   conversation live on a Modal Volume. A new sandbox resumes the *same* conversation, so a stop,
+   a crash, a kill or the 24-hour sandbox cap costs nothing but a restart.
+2. **Credit scheduling.** The session uses a Claude subscription (Pro or higher), which has a
+   5-hour and a weekly usage window. The runner reads Claude Code's own usage reports and pauses at
+   a pause point that leaves a reserve for the human, by default 70% (5-hour) and 80% (weekly). The
+   sandbox then shuts down, and a scheduled Modal function restarts it after the window resets.
+3. **Telegram chat.** Claude can message the user and ask for things (input, keys, access). It
+   never waits for an answer: it keeps working on whatever doesn't depend on it. The user's replies
+   are injected into the running conversation, or queued while it sleeps.
+
+Tasks are started, stopped and inspected only from the Codespace with `./opt`. Telegram is for chat.
+The one exception: a task blocked *entirely* on an answer (`agentctl wait`) is started again by the
+user's reply.
+
+It is a building block for APART_Judge, which sits beside it in this repo.
+
+---
+
+## Status (2026-11-27)
+
+| Area | Tested with real Modal, Claude and Telegram |
+|---|---|
+| Persistence | 20-step task through a clean stop, a hard kill and an expired lifetime. Every step once, a codeword kept only in the conversation, a package reinstalled via `setup.sh`. Repair of a damaged git repo and a cut-off conversation file. Handoff through `PROGRESS.md` when the conversation is lost. Follow-up instructions across 3 sandboxes. |
+| Credit scheduling | Simulated pause, restarted by the scheduler alone. **Real** pause on a real usage report (pause point set to 10%), restarted at 13:15 after the 13:10 reset, then finished in the same conversation. A stopped task stays stopped past its reset. Second task refused. |
+| Telegram | Webhook and relay access rules (7 checks). Ask, then keep working. Key granted mid-run used without re-asking, never printed. "No" and "stop" sent while asleep, delivered once each after the restart, "stop" ignored. Reply waking a waiting task (`topic-paragraph`). |
+
+**Not exercised yet:**
+- a real run longer than 24 hours (the runner leaves 10 minutes before the cap: `yielded`)
+- hourly bundle backups on a long run
+- the hold after 3 crashes in an hour
+- a real *weekly* pause
+- the paid-overage pause
+- several resets in one task
+
+---
+
+## Fresh clone: what you must provide
+
+Git ignores these. A clone has to supply them:
+
+| What | Where | Notes |
+|---|---|---|
+| `CLAUDE_CODE_OAUTH_TOKEN` | `optimizer/.env` | From `claude setup-token` (one year, Pro plan or higher). **Not** a Console API key. |
+| `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET` | `optimizer/.env` | modal.com/settings/tokens |
+| `TELEGRAM_BOT_TOKEN` | `optimizer/.env` | New bot from @BotFather. A bot can deliver updates to only one webhook, so don't share it with another app. |
+| Your Telegram chat | Telegram | Send the bot any message before `./opt telegram`, so it can find your chat ID. |
+
+Copy `optimizer/.env.example` to `optimizer/.env` to start. Also ignored and recreated
+automatically: `.venv/` (by `./opt`), `pulled/` (by `./opt pull`), and `local-tests/` (personal
+test tasks).
+
+Then:
+```bash
+cd optimizer
+./opt setup       # creates the venv; stores the Claude token as a Modal Secret; builds the image; deploys tick + web
+./opt telegram    # finds your chat, stores the secrets, points the bot's webhook at Modal, says hello
+```
+`./opt setup` is safe to repeat. Run it after changing anything in `control/cloud.py`, `tick.py`,
+`web.py`, `decide.py`, `messages.py`, `telegram.py` or `sandbox.py`, since those run on Modal.
+Changes in `runtime/` need nothing: every `start` and `resume` rebuilds the image (cached when
+unchanged).
+
+**Modal state is shared, not cloned.** The secrets, the Volume, the Dict and the deployed app live
+in the Modal workspace that the `.env` tokens belong to. A clone with the same tokens sees the same
+tasks. A different workspace starts empty.
+
+---
+
+## Using it
+
+All commands run from `optimizer/`.
+
+| Command | What it does |
+|---|---|
+| `./opt start NAME --prompt-file F` (or `--prompt TEXT`) `[--model haiku\|sonnet\|opus]` | New task. Refused if another task is active (running, sleeping or waiting). |
+| `./opt resume NAME [--prompt TEXT]` | Continue a stopped or finished task, optionally with a new instruction. |
+| `./opt stop NAME` | Clean stop: Claude ends, leftovers are committed, nothing restarts it. |
+| `./opt status [NAME]` | State, reason, wake-up time, usage, the scheduler's last decision. |
+| `./opt logs NAME [-f] [--all]` | What Claude said and did (last run, or all runs). |
+| `./opt pull NAME` | Copy the task's git repo to `pulled/NAME`. |
+| `./opt grant VAR [--remove] [--stdin]` | Give Claude a key, e.g. `OPENROUTER_API_KEY`. Hidden input; stored as its own Modal Secret. A running task gets it at once, without a restart. |
+| `./opt budget [--5h 70] [--week 80]` | Show or change the pause points (percent). A running sandbox picks them up immediately. |
+| `./opt kill NAME` | Testing: terminate the sandbox with no warning. The task stays wanted, so the scheduler restarts it. |
+| `./opt setup`, `./opt telegram` | See "Fresh clone". |
+
+Hidden testing flags: `start --lifetime S` (short sandbox lifetime), `start --fake-limit after=N,reset=S`
+(pretend the 5-hour pause point was hit after N assistant messages, once per task), and
+`start --while-others-sleep` (allow a start while another task only sleeps).
+
+Writing a task prompt: just describe the work. The standing instructions in `runtime/SYSTEM.md`
+already tell Claude about restarts, git, `PROGRESS.md`, `setup.sh`, `agentctl` and never waiting.
+
+---
+
+## How it works
+
+```
+ Codespace                       Modal (app "apart-optimizer")                     Phone
+ ./opt ──────────────────────▶   Dict apart-optimizer-state  (tasks, inbox, …)
+   start/resume/stop/…           tick   (cron */5): restart when due, send leftovers
+                                 web    (asgi):  POST /telegram ◀──── Telegram ◀── you
+                                                 POST /out ──────────▶ Telegram ──▶ you
+                                 Sandbox "active" (0.5 CPU, 1 GiB, ≤24 h)
+                                   runner.py (root) ─▶ claude -p --resume … (user "agent")
+                                   /data = Volume apart-optimizer-data, sub_path=<task>
+```
+
+### Code map
+- `opt`: shell wrapper. Creates `.venv` and runs `python -m control.cli`.
+- `control/cli.py`: the commands. Loads `.env` *before* importing modal.
+- `control/image.py`: names of every Modal object, the image (Debian + Claude Code **pinned to
+  2.1.332**), and a user `agent` (uid 1000).
+- `control/sandbox.py`: launch, find, stop. Run state from the Volume, task records in the Dict.
+- `control/decide.py`: pure decision function for the tick (unit tested).
+- `control/tick.py`: one scheduler pass. `control/cloud.py` defines the Modal app (tick + web).
+- `control/web.py`, `messages.py`, `telegram.py`: Telegram webhook, relay, message queueing.
+- `runtime/runner.py`: the sandbox's main process. `runtime/limits.py`: usage rules (unit tested).
+  `runtime/agentctl`: Claude's tool. `runtime/SYSTEM.md`: appended to Claude's system prompt.
+
+### A run, step by step (`runtime/runner.py`)
+1. Prepare `/data` dirs; `chown` what the agent writes. `/data` is a symlink to
+   `/__modal/volumes/vo-…`, so chown `/data/.`, not `/data`.
+2. Repair after a hard kill: remove stale `.git/*.lock`; `git fsck`, restoring from the newest
+   bundle in `backups/` if broken; cut a half-written last line off the conversation `.jsonl`.
+3. Run `work/setup.sh` as `agent`, logged to `logs/setup-NNNN.log`.
+4. Start `claude -p --input-format stream-json --output-format stream-json --verbose
+   --dangerously-skip-permissions --disallowedTools AskUserQuestion EnterPlanMode ExitPlanMode
+   --append-system-prompt-file SYSTEM.md`:
+   - with `--session-id <uuid>` the first time and `--resume <uuid>` afterwards, always with cwd `/data/work`
+   - as uid 1000 (the flag refuses root)
+   - with a clean environment: the Claude token, granted keys, and `CLAUDE_CONFIG_DIR=/data/claude`
+5. Send the first message: the task, a resume note with the reason, a follow-up instruction
+   (`state/next.md`), or a handoff if the conversation is unusable.
+6. Read events (raw copy in `logs/run-NNNN.jsonl`):
+   - `rate_limit_event`: pause logic
+   - `result`: check `outbox/` for done or wait; otherwise nudge "continue"
+   - `background_tasks_changed`: if background work is running, wait up to 15 min before nudging
+7. Finish:
+   - stop Claude (SIGTERM to its process group)
+   - auto-commit leftovers, write a bundle backup
+   - write `state/run.json`, send the notice, `sync /data`
+   - exit, which ends the sandbox
+
+Guards:
+- 5 turns in a row with no new commit → `stalled`
+- 3 errored turns in a row → `crashed`
+- 10 minutes before the sandbox's lifetime → `yielded`
+
+### Task statuses (`state/run.json` → `status`) and what the tick does
+
+| Status | Meaning | Tick |
+|---|---|---|
+| `running` + sandbox alive | working | nothing |
+| `running` + no sandbox | killed or lost | restart |
+| `paused` | pause point reached | restart 60 s after `resume_at` |
+| `limited` | plan refused requests | restart 60 s after `resume_at` (else after 30 min) |
+| `yielded` | lifetime almost over | restart |
+| `crashed` | errors | restart; after 3 automatic starts in an hour → `held` |
+| `waiting` | `agentctl wait`: blocked on the user | start only when a message is queued (the web endpoint usually starts it at once) |
+| `stopped` | `./opt stop` | nothing (the task's `desired` is `stopped`) |
+| `done`, `stalled` | finished, or no progress | nothing; record marked `finished` |
+
+The Dict record `task:<name>` holds `desired` (`running`, `stopped`, `held` or `finished`),
+`auto_starts`, `model` and `fake_limit`. Only one task may have `desired=running`, and the fixed
+sandbox name `active` enforces one sandbox at the Modal level (`AlreadyExistsError`).
+
+### Volume layout (per task, `apart-optimizer-data/<task>/`)
+
+| Path | Content | Writer |
+|---|---|---|
+| `work/` | The task's git repo, including `PROGRESS.md` and `setup.sh` | Claude |
+| `claude/` | `CLAUDE_CONFIG_DIR`. The conversation is `projects/*/<session>.jsonl`; `settings.json` sets `cleanupPeriodDays: 3650` and `autoContinueAtUsageLimit: false`. | Claude Code |
+| `state/` | `task.md` (every instruction), `task.json`, `run.json`, transient `next.md` | CLI and runner |
+| `logs/` | `run-NNNN.jsonl` (raw events), `setup-NNNN.log`, `stderr-NNNN.log`, `messages.jsonl` | Runner |
+| `backups/` | Last 3 `git bundle`s (hourly and at each finish) | Runner |
+| `inbox/` | Your messages waiting for the runner; then `inbox/done/` | Web, tick, CLI |
+| `outbox/` | `agentctl` and runner messages until sent; `.history` rate limit | agentctl and runner |
+
+The sandbox is the only writer of its subfolder while it runs. The CLI and the tick write there
+only when no sandbox runs, or via `sb.filesystem` into the live one. Modal Volume v2 commits every
+few seconds and on shutdown. A hard kill lost nothing in tests.
+
+### Modal objects
+
+| Kind | Name | Notes |
+|---|---|---|
+| App | `apart-optimizer` | Functions `tick` and `web`; sandboxes are attached to it |
+| Volume (v2) | `apart-optimizer-data` | |
+| Dict | `apart-optimizer-state` | Entries expire after 7 days unread; the tick reads all of them every 5 minutes |
+| Secret | `apart-optimizer-claude` | The Claude token |
+| Secret | `apart-optimizer-telegram` | Bot token, chat ID, webhook secret, relay token. Only `tick` and `web` see it. |
+| Secret | `apart-optimizer-relay` | Relay URL and token, for sandboxes |
+| Secrets | `apart-optimizer-grant-<var>` | One per granted key |
+
+Dict keys:
+- `task:<name>`, `image_id`, `reserve`, `grants`, `last_tick`
+- `inbox:<task>:<update_id>` for queued messages
+- `sent:<msg id>` so a message is never sent twice
+- `explained:…`
+
+The workspace also holds unrelated apps, including `aar`, which shares the same Claude plan.
+Don't touch objects without the `apart-optimizer` prefix.
+
+### Credit scheduling (`runtime/limits.py`)
+`rate_limit_event.rate_limit_info` carries `status` (`allowed`, `allowed_warning` or `rejected`),
+`resetsAt` (epoch seconds), `rateLimitType`, `isUsingOverage`, and
+`unifiedWindows.{five_hour,seven_day}.{utilization 0..1, resetsAt}`. The runner acts on it as follows:
+
+| Condition | Action |
+|---|---|
+| A window reaches its pause point | Tell Claude to commit and end its turn (3-minute grace), then `paused` until the *latest* relevant reset |
+| `rejected` | `limited` |
+| `isUsingOverage` | `paused`, so it never spends money |
+| No event, but the turn failed with "You've hit your … limit · resets 3:45pm" | Parse the time; failing that, retry in 30 min |
+
+Usage counts everything on the account: your own chats, and the `aar` app's use too.
+
+### Telegram (`control/web.py`)
+- **`POST /telegram`:** requires header `X-Telegram-Bot-Api-Secret-Token` and accepts only the
+  stored chat ID. The message goes to the Dict inbox for the current task (the active one, else
+  the most recently changed). Then:
+  - **running:** written into `/data/inbox` now, reaction 👀
+  - **waiting:** the sandbox is launched now, reaction 👀
+  - **asleep:** reaction 😴, plus a one-time note with the wake-up time
+  - **stopped or finished:** a reply saying `./opt resume` is needed
+- **`POST /out`:** requires `Authorization: Bearer <relay token>`, drops duplicates by message
+  ID, and sends plain text (split at 4000 characters).
+- The runner sends say, ask and notice files from `outbox/` every 3 s. Leftovers are sent by the
+  tick once no sandbox is running.
+- **Grants:** each key gets its own Modal Secret, attached at launch. Its name is passed in
+  `OPT_GRANT_NAMES`, and it's copied into Claude's environment and into `~/.grants.env`. A live
+  grant rewrites that file through `sb.exec`, with the value on stdin, and Claude is told to
+  `source ~/.grants.env && …`.
+
+---
+
+## Things learned the hard way
+- **No sudo in Modal sandboxes** (`no-new-privileges`). Debian packages go through
+  `agentctl install`, served as root by the runner over `/run/install.sock`, for package names only.
+- **Claude Code clears `BASH_ENV`** in its Bash tool, so live grants use a file Claude sources.
+- **`--dangerously-skip-permissions` refuses root.** `IS_SANDBOX=1` would bypass that, but it is
+  undocumented and isn't used.
+- **`claude -p` with a plan token uses the plan's limits.** Anthropic paused the separate Agent SDK
+  credit (help article 15036540, updates of June and October 2026). Never set
+  `ANTHROPIC_API_KEY` in the sandbox: it takes precedence and bills the API.
+- **The built-in wait for usage resets doesn't exist in `-p` mode**, hence the scheduler.
+- **`rate_limit_event` is internal and may change.** Before bumping `CLAUDE_VERSION`, check its
+  fields with `strings` on the new binary (look for `rate_limit_info`).
+- **The conversation file is ~200 KB per short session.** `cleanupPeriodDays` is raised because the
+  default deletes conversations after 30 days.
+- **Modal:** sandboxes live 24 h at most; named sandboxes need a deployed app; a Volume `reload()`
+  fails while files are open; the Starter plan allows 5 crons.
+- **Telegram:** one bot can't have both a webhook and getUpdates; `./opt telegram` deletes the
+  webhook, reads your chat, then sets the webhook again.
+
+## Tests
+- **Unit**, free and instant: `.venv/bin/python -m pytest -q tests/unit`
+- **Live**, using real Modal, Claude (mostly haiku) and Telegram: `tests/live/*.py`. Each says how
+  to run it. They take minutes, or hours for `real_reset.py`, and use a few percent of the 5-hour
+  window. Run them one at a time: only one task can be active.
+
+| File | Covers |
+|---|---|
+| `persistence.py` | 20 steps; stop, kill, short lifetime; 11 checks |
+| `lost_conversation.py` | Conversation file emptied between runs |
+| `repair.py` | Runner repair code in a throwaway sandbox, no Claude calls |
+| `scheduling.py` | Fake pause → tick restart; stop while asleep; second task refused |
+| `real_reset.py` | Real pause and real reset. Run with `<task> <pause %>`, or `<task> watch` to re-attach. |
+| `endpoint.py` | Webhook and relay access rules; sends one Telegram message |
+| `telegram.py` | `grant` (key mid-run) and `asleep` (messages while asleep) |
+
+## Known gaps and ideas
+- **Always on:** the tick runs every 5 minutes even when nothing is active (about a cent a day).
+  The user chose to keep it that way.
+- **One active task at a time**, by design: parallel tasks would only drain the same window faster.
+- **Text only:** no files or photos from Telegram yet.
+- **No cost tracking:** `total_cost_usd` was removed from status because it under-counts killed runs.
+- **Shared usage:** pause points are shared with all other usage of the plan.

@@ -1,0 +1,73 @@
+#!/usr/local/bin/python3
+"""Used by Claude inside the sandbox.
+
+  agentctl say "text"        tell the user something (Telegram)
+  agentctl ask "question"    ask the user something; returns at once, never waits
+  agentctl wait "what for"   ONLY if nothing at all can be done without an answer: sleep until the user replies
+  agentctl done "summary"    the task is finished
+  agentctl install PKG...    install Debian packages (waits for the install)
+"""
+import json, os, socket, sys, time, uuid
+
+OUTBOX = "/data/outbox"
+HISTORY = f"{OUTBOX}/.history"   # send times, for the hourly cap
+MAX_PER_HOUR = 15
+MAX_LEN = 3500
+REPLY = {
+    "say": "Sent. Carry on with your work.",
+    "ask": ("Sent. Do NOT wait for an answer: it may take hours, may never come, and is often 'no'. "
+            "Note the question in PROGRESS.md, set aside only what depends on it, and continue with "
+            "everything else now."),
+    "done": "Recorded. End your turn now.",
+    "wait": "Recorded. End your turn now. You'll be started again when the user replies.",
+}
+
+
+def install(packages) -> int:
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.connect("/run/install.sock")
+    s.sendall((json.dumps({"packages": packages}) + "\n").encode())
+    reply = json.loads(s.makefile("r").readline())
+    print(reply["text"], end="")
+    return reply["rc"]
+
+
+def recent_sends(now):
+    try:
+        with open(HISTORY) as f:
+            return [float(x) for x in f.read().split() if now - float(x) < 3600]
+    except (OSError, ValueError):
+        return []
+
+
+def main() -> int:
+    if len(sys.argv) > 2 and sys.argv[1] == "install":
+        return install(sys.argv[2:])
+    text = " ".join(sys.argv[2:]).strip()
+    if len(sys.argv) < 3 or sys.argv[1] not in REPLY or not text:
+        print(__doc__, file=sys.stderr)
+        return 2
+    kind, now = sys.argv[1], time.time()
+    if len(text) > MAX_LEN:
+        print(f"Too long ({len(text)} characters). Keep it under {MAX_LEN}.", file=sys.stderr)
+        return 2
+    if kind not in ("done", "wait"):
+        sent = recent_sends(now)
+        if len(sent) >= MAX_PER_HOUR:
+            print(f"Not sent: already {len(sent)} messages this hour. Collect what you want to say and send "
+                  "it later in one message.", file=sys.stderr)
+            return 1
+        with open(HISTORY, "w") as f:
+            f.write(" ".join(str(x) for x in sent + [now]))
+    msg_id = f"{time.time_ns()}-{uuid.uuid4().hex[:6]}"
+    tmp = f"{OUTBOX}/.{msg_id}.json"
+    with open(tmp, "w") as f:
+        json.dump({"id": msg_id, "kind": kind, "text": text, "at": now}, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, f"{OUTBOX}/{msg_id}.json")
+    print(REPLY[kind])
+    return 0
+
+
+sys.exit(main())

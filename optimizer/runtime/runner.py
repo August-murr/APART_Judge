@@ -1,0 +1,671 @@
+"""Main process of the sandbox. Starts or resumes Claude, watches it, records
+what happened in /data/state/run.json, and exits. When it exits the sandbox ends.
+
+Standard library only. Runs as root; Claude runs as the `agent` user.
+"""
+import glob
+import json
+import os
+import pwd
+import queue
+import shlex
+import urllib.request
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+import uuid
+
+import limits
+
+DATA = "/data"
+WORK = f"{DATA}/work"
+CLAUDE_DIR = f"{DATA}/claude"
+STATE = f"{DATA}/state"
+OUTBOX = f"{DATA}/outbox"
+INBOX = f"{DATA}/inbox"
+LOGS = f"{DATA}/logs"
+BACKUPS = f"{DATA}/backups"
+RUN_JSON = f"{STATE}/run.json"
+NEXT = f"{STATE}/next.md"  # new instruction from ./opt resume --prompt
+PIDFILE = "/run/runner.pid"
+INSTALL_SOCK = "/run/install.sock"
+PACKAGE_RE = re.compile(r"^[a-z0-9][a-z0-9.+-]+$")
+
+AGENT = pwd.getpwnam("agent")
+MAX_TURNS_WITHOUT_COMMIT = 5
+MAX_ERRORS_IN_A_ROW = 3
+BACKUP_EVERY = 3600
+KEEP_BACKUPS = 3
+SETUP_TIMEOUT = 900
+# Leave on our own before Modal's lifetime cap, when the lifetime is long enough.
+YIELD_BEFORE_END = 600
+
+PAUSE_GRACE = 180  # time Claude gets to commit and end its turn before a pause
+RESERVE_OVERRIDE = "/run/reserve.json"  # written by ./opt budget into a running sandbox
+
+# Relay for messages to Telegram. Kept from Claude's environment.
+RELAY_URL = os.environ.pop("RELAY_URL", "")
+RELAY_TOKEN = os.environ.pop("RELAY_TOKEN", "")
+TASK_ID = os.environ.get("OPT_TASK", "?")
+GRANTS_FILE = f"{AGENT.pw_dir}/.grants.env"  # keys from ./opt grant (also in the environment at start)
+
+LIFETIME = int(os.environ.get("OPT_LIFETIME", "86400"))
+STARTED = time.time()
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def read_json(path, default=None):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def write_json(path, obj):
+    tmp = f"{path}.tmp"
+    with open(tmp, "w") as f:
+        json.dump(obj, f, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def granted():
+    names = [n for n in os.environ.get("OPT_GRANT_NAMES", "").split(",") if n and n in os.environ]
+    return {n: os.environ[n] for n in names}
+
+
+def agent_env():
+    return {
+        **granted(),
+        "HOME": AGENT.pw_dir,
+        "USER": "agent",
+        "LANG": "C.UTF-8",
+        "PATH": f"{AGENT.pw_dir}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "CLAUDE_CONFIG_DIR": CLAUDE_DIR,
+        "CLAUDE_CODE_OAUTH_TOKEN": os.environ["CLAUDE_CODE_OAUTH_TOKEN"],
+        "DISABLE_AUTOUPDATER": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+    }
+
+
+def as_agent(cmd, **kw):
+    """Run a command as the agent user in the working directory."""
+    kw.setdefault("cwd", WORK)
+    kw.setdefault("env", agent_env())
+    return subprocess.run(
+        cmd, user=AGENT.pw_uid, group=AGENT.pw_gid, extra_groups=[], text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw,
+    )
+
+
+def git(*args, **kw):
+    return as_agent(["git", *args], **kw)
+
+
+# ---------------------------------------------------------------- preparation
+
+def prepare_dirs():
+    for d in (WORK, CLAUDE_DIR, STATE, OUTBOX, INBOX, LOGS, BACKUPS):
+        os.makedirs(d, exist_ok=True)
+    for d in (WORK, CLAUDE_DIR, OUTBOX, BACKUPS):
+        if os.stat(d).st_uid != AGENT.pw_uid:
+            os.chown(d, AGENT.pw_uid, AGENT.pw_gid)
+    settings = f"{CLAUDE_DIR}/settings.json"
+    if not os.path.exists(settings):
+        # Default is to delete conversations after 30 days.
+        write_json(settings, {"cleanupPeriodDays": 3650, "autoContinueAtUsageLimit": False})
+        os.chown(settings, AGENT.pw_uid, AGENT.pw_gid)
+
+
+def prepare_git():
+    """Create the repo, or repair it after a hard kill. Returns a note or None."""
+    git("config", "--global", "user.name", "agent")
+    git("config", "--global", "user.email", "agent@sandbox.invalid")
+    git("config", "--global", "init.defaultBranch", "main")
+    if not os.path.isdir(f"{WORK}/.git"):
+        git("init", "-q")
+        with open(f"{WORK}/PROGRESS.md", "a"), open(f"{WORK}/setup.sh", "a"):
+            pass
+        if os.path.getsize(f"{WORK}/PROGRESS.md") == 0:
+            with open(f"{WORK}/PROGRESS.md", "w") as f:
+                f.write("# Progress\n")
+        if os.path.getsize(f"{WORK}/setup.sh") == 0:
+            with open(f"{WORK}/setup.sh", "w") as f:
+                f.write("#!/usr/bin/env bash\n# Run on every sandbox start. Put installs here.\nset -e\n")
+        for n in ("PROGRESS.md", "setup.sh"):
+            os.chown(f"{WORK}/{n}", AGENT.pw_uid, AGENT.pw_gid)
+        git("add", "-A")
+        git("commit", "-qm", "Start of task")
+        return None
+    # No git process can be running yet, so every lock is left over.
+    for lock in glob.glob(f"{WORK}/.git/**/*.lock", recursive=True):
+        log("removing stale lock", lock)
+        os.remove(lock)
+    if git("fsck", "--connectivity-only").returncode == 0:
+        return None
+    bundles = sorted(glob.glob(f"{BACKUPS}/*.bundle"))
+    for bundle in reversed(bundles):
+        fresh = "/tmp/restored"
+        shutil.rmtree(fresh, ignore_errors=True)
+        if as_agent(["git", "clone", "-q", bundle, fresh], cwd="/tmp").returncode == 0:
+            shutil.move(f"{WORK}/.git", f"{BACKUPS}/broken-git-{int(time.time())}")
+            shutil.move(f"{fresh}/.git", f"{WORK}/.git")
+            return (f"The git history was damaged and restored from backup {os.path.basename(bundle)}. "
+                    "Files in the working directory were left as they were. Check git status.")
+    return "git fsck reports damage and there is no usable backup. Inspect the repo before continuing."
+
+
+def prepare_transcript(session_id):
+    """Path of the saved conversation, with a half-written last line removed."""
+    found = glob.glob(f"{CLAUDE_DIR}/projects/*/{session_id}.jsonl")
+    if not found:
+        return None
+    path = found[0]
+    with open(path, "rb") as f:
+        raw = f.read()
+    good = len(raw)
+    if raw and not raw.endswith(b"\n"):
+        last = raw.rsplit(b"\n", 1)[-1]
+        try:
+            json.loads(last)
+            with open(path, "ab") as f:
+                f.write(b"\n")
+        except ValueError:
+            good = len(raw) - len(last)
+            log("cutting a half-written line off the conversation file")
+            with open(path, "r+b") as f:
+                f.truncate(good)
+    return path if good else None
+
+
+def run_setup(run_no):
+    """Reinstall what the agent recorded. Returns a note if it failed."""
+    if not os.path.exists(f"{WORK}/setup.sh"):
+        return None
+    out = f"{LOGS}/setup-{run_no:04d}.log"
+    try:
+        p = as_agent(["bash", "setup.sh"], timeout=SETUP_TIMEOUT)
+        text, rc = p.stdout, p.returncode
+    except subprocess.TimeoutExpired as e:
+        text, rc = (e.stdout or ""), "timeout"
+        text = text.decode(errors="replace") if isinstance(text, bytes) else text
+    with open(out, "w") as f:
+        f.write(text)
+    log("setup.sh finished:", rc)
+    if rc != 0:
+        return f"setup.sh failed on this start ({rc}). End of its output:\n{text[-1500:]}"
+    return None
+
+
+def write_grants_file():
+    """./opt grant can also rewrite this file in a running sandbox."""
+    if not os.path.exists(GRANTS_FILE) or granted():
+        with open(GRANTS_FILE, "w") as f:
+            f.write("".join(f"export {k}={shlex.quote(v)}\n" for k, v in granted().items()))
+        os.chown(GRANTS_FILE, AGENT.pw_uid, AGENT.pw_gid)
+        os.chmod(GRANTS_FILE, 0o600)
+
+
+# ------------------------------------------------------------------ messages
+
+def relay(m):
+    """Send one outgoing message through the web endpoint. True when done."""
+    if not RELAY_URL or not RELAY_TOKEN:
+        return False
+    req = urllib.request.Request(
+        RELAY_URL, data=json.dumps({"task": TASK_ID, **m}).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {RELAY_TOKEN}"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status == 200
+    except Exception as e:
+        log("message not sent yet:", str(e)[:200])
+        return False
+
+
+def send_outbox(deadline=None):
+    """Send say/ask/notice files in the outbox, oldest first. "done" is the runner's."""
+    for path in sorted(glob.glob(f"{OUTBOX}/*.json")):
+        if deadline and time.time() > deadline:
+            return
+        m = read_json(path)
+        if not m or m.get("kind") in ("done", "wait"):
+            continue
+        if not relay(m):
+            return  # try again later, keep the order
+        with open(f"{LOGS}/messages.jsonl", "a") as f:
+            f.write(json.dumps({**m, "direction": "out", "sent_at": time.time()}) + "\n")
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass  # the other sender got it first; the relay drops duplicates
+
+
+def outbox_loop():
+    while True:
+        send_outbox()
+        time.sleep(3)
+
+
+def notify(text, kind="notice"):
+    """A message from the runner itself, e.g. paused or finished."""
+    msg_id = f"{time.time_ns()}-runner"
+    write_json(f"{OUTBOX}/{msg_id}.json", {"id": msg_id, "kind": kind, "text": text, "at": time.time()})
+
+
+def inbox_loop(events):
+    """Messages from you, written into /data/inbox by the web endpoint or at start."""
+    os.makedirs(f"{INBOX}/done", exist_ok=True)
+    while True:
+        for path in sorted(glob.glob(f"{INBOX}/*.json")):
+            m = read_json(path)
+            if m:
+                events.put((None, {"type": "inbox", **m}))
+                with open(f"{LOGS}/messages.jsonl", "a") as f:
+                    f.write(json.dumps({**m, "direction": "in", "received_at": time.time()}) + "\n")
+            os.replace(path, f"{INBOX}/done/{os.path.basename(path)}")
+        time.sleep(2)
+
+
+# ------------------------------------------------------------ package installs
+# Modal sandboxes forbid sudo, so `agentctl install` asks us. Only apt packages
+# by name, nothing else runs as root.
+
+def apt_install(packages):
+    if not packages or not all(PACKAGE_RE.match(p) for p in packages):
+        return 2, "Only plain Debian package names are accepted.\n"
+    env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "DEBIAN_FRONTEND": "noninteractive", "LANG": "C.UTF-8"}
+    text = ""
+    for cmd in (["apt-get", "update", "-qq"],
+                ["apt-get", "install", "-y", "-qq", "--no-install-recommends", "--", *packages]):
+        try:
+            p = subprocess.run(cmd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=800)
+        except subprocess.TimeoutExpired:
+            return 1, text + "Timed out.\n"
+        text += p.stdout
+        if p.returncode:
+            return p.returncode, text
+    return 0, f"Installed: {' '.join(packages)}\n"
+
+
+def serve_installs():
+    if os.path.exists(INSTALL_SOCK):
+        os.remove(INSTALL_SOCK)
+    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    srv.bind(INSTALL_SOCK)
+    os.chmod(INSTALL_SOCK, 0o666)
+    srv.listen(4)
+    while True:  # one at a time: apt holds a lock anyway
+        conn, _ = srv.accept()
+        with conn:
+            try:
+                conn.settimeout(10)
+                req = json.loads(conn.makefile("r").readline())
+                rc, text = apt_install([str(p) for p in req["packages"]][:100])
+                conn.settimeout(30)
+                conn.sendall((json.dumps({"rc": rc, "text": text[-4000:]}) + "\n").encode())
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                log("bad install request:", e)
+
+
+# ------------------------------------------------------------------- the run
+
+class Runner:
+    def __init__(self):
+        self.task = read_json(f"{STATE}/task.json")
+        if not self.task:
+            sys.exit("no /data/state/task.json")
+        self.run = read_json(RUN_JSON) or {
+            "session_id": str(uuid.uuid4()), "runs": 0, "sandboxes": [], "lost_context": 0,
+            "turns_without_commit": 0,
+        }
+        self.prev_status = self.run.get("status")
+        self.prev_reason = self.run.get("reason")
+        self.run["runs"] += 1
+        self.run["sandboxes"] = (self.run["sandboxes"] + [os.environ.get("MODAL_SANDBOX_ID", "?")])[-50:]
+        self.no = self.run["runs"]
+        self.proc = None
+        self.events = queue.Queue()
+        self.stop_reason = None
+        self.errors = 0
+        self.background = set()
+        self.limit = None      # set when we must stop: limited or paused
+        self.limit_deadline = None
+        self.assistant_events = 0
+        self.result_seen = False
+        self.resumed = False
+        self.last_backup = time.time()
+
+    def save(self, status, reason=None, **extra):
+        if status not in ("paused", "limited"):
+            self.run.pop("resume_at", None)
+        self.run.update(status=status, reason=reason, updated_at=time.time(), **extra)
+        write_json(RUN_JSON, self.run)
+
+    def new_session(self):
+        self.run["old_sessions"] = self.run.get("old_sessions", []) + [self.run["session_id"]]
+        self.run["session_id"] = str(uuid.uuid4())
+
+    # -- prompts
+
+    def task_prompt(self):
+        with open(f"{STATE}/task.md") as f:
+            return f.read()
+
+    def resume_prompt(self, notes):
+        why = {
+            "running": "the sandbox was killed without warning",
+            "stopped": "you were stopped on purpose",
+            "yielded": "the sandbox reached its maximum lifetime",
+            "paused": "paused to keep a usage reserve; usage is available again",
+            "limited": "the plan's usage limit was reached; it has reset",
+        }.get(self.prev_status, self.prev_reason or self.prev_status or "unknown")
+        now = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+        if self.prev_status == "waiting":
+            return "\n\n".join([
+                f"You were waiting for the user's answer ({self.prev_reason}). New sandbox, time now: {now}. "
+                "The user has written on Telegram; their message follows right after this one.", *notes])
+        if self.prev_status == "done":
+            return "\n\n".join([
+                f"You had reported this task as done, and it was started again. New sandbox, time now: {now}. "
+                "Check whether anything in the task is unfinished or any idea is still open, and work on that. "
+                "If there is nothing left, run agentctl done again.", *notes])
+        lines = [
+            f"You were interrupted ({why}) and are now in a new sandbox. Time now: {now}.",
+            "Check git status, git log and PROGRESS.md, then continue the task from where you were. "
+            "Don't start over. Your last step may be half finished or already finished, so check "
+            "before repeating it.",
+        ]
+        return "\n\n".join(lines + notes)
+
+    def followup_prompt(self, notes):
+        with open(NEXT) as f:
+            return "\n\n".join(["You are in a new sandbox. New instruction:", f.read(), *notes])
+
+    def handoff_prompt(self, notes):
+        return "\n\n".join([
+            "An earlier session worked on this task but its conversation could not be restored. "
+            "Its files are in the working directory. Read PROGRESS.md and git log first and continue "
+            "from there. Don't start over. The task was:",
+            self.task_prompt(), *notes,
+        ])
+
+    # -- claude process
+
+    def start_claude(self, resume):
+        cmd = [
+            "claude", "-p", "--verbose",
+            "--input-format", "stream-json", "--output-format", "stream-json",
+            "--dangerously-skip-permissions",
+            "--disallowedTools", "AskUserQuestion", "EnterPlanMode", "ExitPlanMode",
+            "--append-system-prompt-file", "/opt/runtime/SYSTEM.md",
+        ]
+        if self.task.get("model"):
+            cmd += ["--model", self.task["model"]]
+        cmd += ["--resume" if resume else "--session-id", self.run["session_id"]]
+        self.resumed = resume
+        self.result_seen = False
+        err = open(f"{LOGS}/stderr-{self.no:04d}.log", "ab")
+        self.proc = subprocess.Popen(
+            cmd, cwd=WORK, env=agent_env(), user=AGENT.pw_uid, group=AGENT.pw_gid, extra_groups=[],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, bufsize=1,
+            start_new_session=True,
+        )
+        threading.Thread(target=self.reader, args=(self.proc,), daemon=True).start()
+
+    def reader(self, proc):
+        with open(f"{LOGS}/run-{self.no:04d}.jsonl", "a", buffering=1) as out:
+            for line in proc.stdout:
+                out.write(line if line.endswith("\n") else line + "\n")
+                try:
+                    self.events.put((proc, json.loads(line)))
+                except ValueError:
+                    log("unreadable line from claude, skipped:", line[:200])
+        self.events.put((proc, None))  # end of stream
+
+    def send(self, text):
+        msg = {"type": "user", "message": {"role": "user", "content": text}, "parent_tool_use_id": None}
+        try:
+            self.proc.stdin.write(json.dumps(msg) + "\n")
+            self.proc.stdin.flush()
+            with open(f"{LOGS}/run-{self.no:04d}.jsonl", "a") as f:
+                f.write(json.dumps({"type": "runner_sent", "text": text, "at": time.time()}) + "\n")
+        except (BrokenPipeError, OSError):
+            log("claude is gone, message not sent")
+
+    def kill_claude(self, grace=20):
+        if not self.proc or self.proc.poll() is not None:
+            return
+        for sig, wait in ((signal.SIGTERM, grace), (signal.SIGKILL, 5)):
+            try:
+                os.killpg(self.proc.pid, sig)
+            except ProcessLookupError:
+                return
+            try:
+                self.proc.wait(wait)
+                return
+            except subprocess.TimeoutExpired:
+                pass
+
+    # -- checks
+
+    def head(self):
+        p = git("rev-parse", "HEAD")
+        return p.stdout.strip() if p.returncode == 0 else None
+
+    def signal(self):
+        """("done" | "wait", text) if Claude ran agentctl done or wait."""
+        for path in sorted(glob.glob(f"{OUTBOX}/*.json")):
+            m = read_json(path)
+            if m and m.get("kind") in ("done", "wait"):
+                os.remove(path)
+                return m["kind"], m["text"]
+        return None
+
+    def done_summary(self):
+        return self.signal()
+
+    def backup(self):
+        path = f"{BACKUPS}/{int(time.time())}.bundle"
+        if git("bundle", "create", "-q", path, "--all").returncode == 0:
+            for old in sorted(glob.glob(f"{BACKUPS}/*.bundle"))[:-KEEP_BACKUPS]:
+                os.remove(old)
+        self.last_backup = time.time()
+
+    # -- main
+
+    def main(self):
+        with open(PIDFILE, "w") as f:
+            f.write(str(os.getpid()))
+        signal.signal(signal.SIGTERM, lambda *_: setattr(self, "stop_reason", ("stopped", "stopped by you")))
+        self.save("running", sandbox_started_at=STARTED)
+        threading.Thread(target=serve_installs, daemon=True).start()
+        write_grants_file()
+
+        notes = [n for n in (prepare_git(), run_setup(self.no)) if n]
+        for lock in glob.glob(f"{WORK}/.git/*.lock"):
+            os.remove(lock)
+        # A leftover "done" from an earlier run must not end this one.
+        self.done_summary()
+
+        if prepare_transcript(self.run["session_id"]):
+            self.start_claude(resume=True)
+            self.send(self.followup_prompt(notes) if os.path.exists(NEXT) else self.resume_prompt(notes))
+        else:
+            untouched = (not git("log", "--skip=1", "-1", "--format=%h").stdout.strip()
+                         and not git("status", "--porcelain").stdout.strip())
+            if self.no > 1:
+                self.new_session()
+            if self.no > 1 and not untouched:
+                self.run["lost_context"] += 1
+                log("no usable conversation, handing over through PROGRESS.md")
+            self.save("running")
+            self.start_claude(resume=False)
+            self.send(self.task_prompt() if self.no == 1 or untouched else self.handoff_prompt(notes))
+        log("claude started, session", self.run["session_id"], "resume:", self.resumed)
+        threading.Thread(target=outbox_loop, daemon=True).start()
+        threading.Thread(target=inbox_loop, args=(self.events,), daemon=True).start()
+        if self.prev_status in ("paused", "limited"):
+            notify("▶️ Usage is available again, continuing.")
+        elif self.no == 1:
+            notify("🚀 Started.")
+
+        last_head = self.head()
+        nudge_at = None
+        while True:
+            if self.stop_reason:
+                return self.finish(*self.stop_reason)
+            if LIFETIME > 3 * YIELD_BEFORE_END and time.time() - STARTED > LIFETIME - YIELD_BEFORE_END:
+                return self.finish("yielded", "sandbox lifetime almost over")
+            if self.limit_deadline and time.time() > self.limit_deadline:
+                return self.finish_limited()
+            if time.time() - self.last_backup > BACKUP_EVERY:
+                self.backup()
+            if nudge_at and time.time() >= nudge_at:
+                nudge_at = None
+                self.send("Continue with the task. If it is complete, run agentctl done. Otherwise pick the "
+                          "next useful step and do it.")
+            try:
+                proc, ev = self.events.get(timeout=1)
+            except queue.Empty:
+                continue
+            if ev and ev.get("type") == "inbox":
+                when = time.strftime("%H:%M UTC", time.gmtime(ev.get("at") or time.time()))
+                self.send(f"Message from the user on Telegram (sent {when}):\n\n{ev['text']}\n\n"
+                          "This doesn't pause your work: take it into account and carry on.")
+                self.run["turns_without_commit"] = 0  # answering a message is not a stall
+                nudge_at = None
+                continue
+            if proc is not self.proc:
+                continue
+
+            if ev is None:
+                rc = self.proc.wait()
+                if self.stop_reason:
+                    continue
+                if self.limit:
+                    return self.finish_limited()
+                if self.resumed and not self.result_seen:
+                    # Could not restore the conversation: hand over through PROGRESS.md.
+                    log("resume failed, rc", rc)
+                    self.run["lost_context"] += 1
+                    self.new_session()
+                    self.save("running")
+                    self.start_claude(resume=False)
+                    self.send(self.handoff_prompt(notes))
+                    continue
+                return self.finish("crashed", f"claude exited with code {rc}")
+
+            t, sub = ev.get("type"), ev.get("subtype")
+            if t == "system" and sub == "background_tasks_changed":
+                self.background = {b.get("task_id") for b in ev.get("tasks", [])}
+            elif t == "rate_limit_event":
+                self.on_rate_limit(ev.get("rate_limit_info") or {})
+            elif t == "assistant":
+                self.result_seen = True
+                nudge_at = None
+                self.assistant_events += 1
+                self.maybe_fake_limit()
+                if os.path.exists(NEXT):  # Claude has it now; task.md keeps a copy
+                    os.remove(NEXT)
+            elif t == "result":
+                sig = self.signal()
+                if sig:
+                    return self.finish("done" if sig[0] == "done" else "waiting", sig[1])
+                if ev.get("is_error") and not self.limit:
+                    self.limit = limits.limit_from_text(str(ev.get("result") or ev.get("errors")))
+                if self.limit:
+                    return self.finish_limited()
+                if ev.get("is_error"):
+                    self.errors += 1
+                    log("turn ended with an error:", str(ev.get("result") or ev.get("errors"))[:300])
+                    if self.errors >= MAX_ERRORS_IN_A_ROW:
+                        return self.finish("crashed", f"repeated errors: {str(ev.get('result') or ev.get('errors'))[:300]}")
+                    nudge_at = time.time() + 30 * self.errors
+                    continue
+                self.errors = 0
+                head = self.head()
+                self.run["turns_without_commit"] = 0 if head != last_head else self.run["turns_without_commit"] + 1
+                last_head = head
+                if self.run["turns_without_commit"] >= MAX_TURNS_WITHOUT_COMMIT:
+                    return self.finish("stalled", f"{MAX_TURNS_WITHOUT_COMMIT} turns in a row without a commit")
+                self.save("running")
+                # If background work is still going, Claude is woken by it. Give it time.
+                nudge_at = time.time() + (900 if self.background else 2)
+
+    def reserve(self):
+        r = read_json(RESERVE_OVERRIDE) or json.loads(os.environ.get("OPT_RESERVE") or "null")
+        return r or limits.DEFAULT_RESERVE
+
+    def on_rate_limit(self, info):
+        self.run["rate_limit"] = {**info, "seen_at": time.time()}
+        verdict = limits.check(info, self.reserve())
+        if not verdict:
+            return
+        if verdict["status"] == "limited":
+            # Requests are refused: nothing to wait for. The turn ends with an error.
+            self.limit, self.limit_deadline = verdict, time.time() + 60
+        elif not self.limit:
+            log("pausing:", verdict["reason"])
+            self.limit, self.limit_deadline = verdict, time.time() + PAUSE_GRACE
+            self.send("Pause: the usage reserve is reached. Commit your work now, update PROGRESS.md so you "
+                      "can continue later, and end your turn. Don't start anything new. You will be resumed "
+                      "automatically when usage is available again.")
+
+    def maybe_fake_limit(self):
+        """Testing only: pretend the 5-hour reserve was reached. Once per task."""
+        spec = os.environ.get("OPT_FAKE_LIMIT")
+        if not spec or self.run.get("fake_limit_used"):
+            return
+        opts = dict(kv.split("=") for kv in spec.split(","))
+        if self.assistant_events >= int(opts["after"]):
+            self.run["fake_limit_used"] = True
+            log("testing: fake usage report")
+            self.on_rate_limit({"status": "allowed", "unifiedWindows": {"five_hour": {
+                "utilization": 0.99, "resetsAt": int(time.time()) + int(opts["reset"])}}})
+
+    def finish_limited(self):
+        return self.finish(self.limit["status"], self.limit["reason"], resume_at=self.limit["resume_at"])
+
+    def finish(self, status, reason, **extra):
+        log("finishing:", status, "|", reason)
+        self.kill_claude()
+        when = lambda ts: time.strftime("%a %H:%M UTC", time.gmtime(ts)) if ts else "later"
+        text = {
+            "done": f"✅ Finished: {reason}",
+            "paused": f"😴 Pausing: {reason}. Continues automatically around {when(extra.get('resume_at'))}.",
+            "limited": f"😴 {reason}. Continues automatically around {when(extra.get('resume_at'))}.",
+            "crashed": f"⚠️ Stopped by an error: {reason}. It will be restarted automatically (at most 3 times an hour).",
+            "waiting": f"⏸️ Nothing left to do without your answer ({reason}). Reply here and it continues.",
+            "stalled": f"⚠️ Stopped: {reason}. It won't restart by itself. Continue with ./opt resume {TASK_ID}.",
+        }.get(status)
+        if text:
+            notify(text)
+        if git("status", "--porcelain").stdout.strip():
+            for lock in glob.glob(f"{WORK}/.git/*.lock"):
+                os.remove(lock)
+            git("add", "-A")
+            git("commit", "-qm", f"auto: checkpoint ({status})")
+        self.backup()
+        self.save(status, reason, finished_at=time.time(), **extra)
+        self.send_final_messages()
+        subprocess.run(["sync", DATA])
+        log("saved, leaving")
+
+    def send_final_messages(self):
+        send_outbox(deadline=time.time() + 20)  # whatever is left, the tick sends later
+
+
+if __name__ == "__main__":
+    prepare_dirs()
+    Runner().main()

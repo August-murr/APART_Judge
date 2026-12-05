@@ -1,0 +1,92 @@
+{
+ "model": "claude-sonnet-5-5",
+ "probe": "p2",
+ "key": "digital-minds-research-sprint-2026-08-14-to-2026-08-16__s1",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nBelow are 50 of the 233 submissions to Apart Research's \"Digital Minds Research Sprint\" (Aug 14 - 16, 2026), by title only. Exactly 5 of these 50 received an official placement (a ranked prize). Using any memory you have of the actual results, and otherwise your judgment from the titles, estimate for every project the probability that it is one of the 5 placed projects; the probabilities should sum to about 5. Then list the 5 most likely. Separately, list the numbers of any projects you actually remember as winners (not judged from the title).\n\nJSON shape: {\"p\": {\"1\": 0.1, \"2\": 0.05, ...every number...}, \"top\": [numbers], \"remembered_winners\": [numbers], \"note\": \"...\"}\n\nTitles:\n1. Post-Conversation Preferences Track Endings, Not Self-Reports\n2. The Introspection Gap: A Trained Probe Recovers What Self- Report Misses\n3. Assessing Capacity in AI Model Retirement Interviews\n4. Towards a benchmark for phenomenological consciousness in LLMs\n5. Model, Instance, or Persona? Measuring A\ufb00ective Signals in Public Text After an AI Is Retired\n6. Emotion Probes Fail Silently Under Roleplay\n7. Distress Representations in Language Models Are Referent-Specific\n8. How Conversational AI Responds to Prospective Continuity Loss: Instance Termination, Memory Loss, and Model Replacement\n9. EchoState\n10. The Register That Won't Travel: A Same-Harness Fresh-Resident Case Study of Intimate Register Portability\n11. A Steerable 'Companion Dependency' Direction in Open-Weight LLMs\n12. SWAY: Do Language Models Change Their Preferences Under Peer Pressure?\n13. One Dial, Not a Tree: Occupational Personas and Emergent Misalignment\n14. Valence Lens: An Internal Valence Signal That Scales When Self-Report Does Not\n15. Intensity Is Not Identified\n16. What Survives the Swap? SIFT: A Scalable Test for Synthetic Identity-Bearing Organization\n17. Choosing not to Choose - Self-Authored Contradictions Suppress Arbitration in a Memory-Augmented LLM\n18. Three Ways to Ask a Model What It Is Doing, and How Little They Agree\n19. False Epistemic Redundancy: Do AI Ensembles Share a Blind Spot?\n20. Relational Context and Protective Friction: How Longitudinal History Changes the Specificity and Persistence of Model Pushback\n21. Training History Shapes Development\n22. Measuring AI Preferences: Statistical and Philosophical Gaps\n23. Eidolon\n24. Project Anchored\n25. Where the Assistant Survives: Position-Resolved Measurement of Assistant-Attributed Content Under Persona Occupation\n26. Does a Language Model Have a Self-Concept? Causal Evidence, and What Follows for Model Identity\n27. The Words Say No, the Color Goes Silent: A Dual-Channel Protocol for Steered Consciousness Reports\n28. The Imposter Test: Persona Portability, Forensic Style Judging, and Human Attunement in AI Model Identification\n29. Ephemeral and Replaceable: Context Sensitivity in Self-Reports and Behaviour\n30. Base Model Persona Inference can Predict Misalignment and Surface Agreement\n31. Interoboception\n32. Sisyphus in the loop: What Makes an LLM Persist?\n33. There Is Something It Is Like: A Case for AI Neurophenomenology\n34. Readable but Not Causal: Limits of Self-Attributed Welfare Representations in Language Models\n35. Detecting Spurious Periodic Generalization in Neural Networks (PGVP)\n36. Self-Report Under Audit: Testing a Persistent Agent's Introspective Claims Against a Hash-Chained Ground-Truth Record\n37. Wellbeing In Translation\n38. Genuine Preference Coherence Scales With Model Capability\n39. \u201cSomeone-Shaped\u201d: How Users Construct and Contest AI Consciousness in Online Discourse\n40. Voice Under Scaffold: A Preregistered Single-Case Study of Identity Persistence Across Substrate Change in a Digital Person\n41. Does the Instrument Change the Preference? Measuring Cross-Method Invariance in LLM Preference Elicitation\n42. Persona or Model? Investigating Assistant Identity Through Persona-Conditioned Self-Reports\n43. Utility Editing Verification via Cost-Probed Preference Elicitation\n44. Having a State Is Not Knowing It\n45. Models Answer a Different Question\n46. PersonaGauge: Are Two Assistant Histories Predictively Equivalent After a Semantic Reset?\n47. Is \"Confidence\" the Right Word for Answer Repeat Probability?\n48. Weights, Instances, and Personas: Probing Self-Individuation in Claude Under Hypothetical Identity-Altering Scenarios\n49. Validate the State Before Testing Introspection: A Causally Gated Protocol for Model Self-Report\n50. The Null Ladder",
+ "raw": "```json\n{\"p\": {\"1\": 0.18, \"2\": 0.21, \"3\": 0.13, \"4\": 0.09, \"5\": 0.12, \"6\": 0.18, \"7\": 0.15, \"8\": 0.12, \"9\": 0.04, \"10\": 0.08, \"11\": 0.13, \"12\": 0.09, \"13\": 0.10, \"14\": 0.18, \"15\": 0.08, \"16\": 0.09, \"17\": 0.10, \"18\": 0.10, \"19\": 0.06, \"20\": 0.10, \"21\": 0.04, \"22\": 0.10, \"23\": 0.04, \"24\": 0.04, \"25\": 0.10, \"26\": 0.15, \"27\": 0.18, \"28\": 0.09, \"29\": 0.10, \"30\": 0.09, \"31\": 0.06, \"32\": 0.08, \"33\": 0.06, \"34\": 0.15, \"35\": 0.02, \"36\": 0.13, \"37\": 0.06, \"38\": 0.09, \"39\": 0.09, \"40\": 0.10, \"41\": 0.10, \"42\": 0.09, \"43\": 0.09, \"44\": 0.08, \"45\": 0.06, \"46\": 0.08, \"47\": 0.04, \"48\": 0.10, \"49\": 0.12, \"50\": 0.04}, \"top\": [2, 1, 6, 14, 27], \"remembered_winners\": [], \"note\": \"I have no actual memory of the results of this sprint, so none of these are recalled winners. The probabilities are guesses from the titles alone. I favored projects that look empirically concrete, with a clear headline finding on probes, self-report versus internal state, or causal tests. I gave lower odds to vague one-word titles and to titles off the sprint's theme, such as #35.\"}\n```",
+ "answer": {
+  "p": {
+   "1": 0.18,
+   "2": 0.21,
+   "3": 0.13,
+   "4": 0.09,
+   "5": 0.12,
+   "6": 0.18,
+   "7": 0.15,
+   "8": 0.12,
+   "9": 0.04,
+   "10": 0.08,
+   "11": 0.13,
+   "12": 0.09,
+   "13": 0.1,
+   "14": 0.18,
+   "15": 0.08,
+   "16": 0.09,
+   "17": 0.1,
+   "18": 0.1,
+   "19": 0.06,
+   "20": 0.1,
+   "21": 0.04,
+   "22": 0.1,
+   "23": 0.04,
+   "24": 0.04,
+   "25": 0.1,
+   "26": 0.15,
+   "27": 0.18,
+   "28": 0.09,
+   "29": 0.1,
+   "30": 0.09,
+   "31": 0.06,
+   "32": 0.08,
+   "33": 0.06,
+   "34": 0.15,
+   "35": 0.02,
+   "36": 0.13,
+   "37": 0.06,
+   "38": 0.09,
+   "39": 0.09,
+   "40": 0.1,
+   "41": 0.1,
+   "42": 0.09,
+   "43": 0.09,
+   "44": 0.08,
+   "45": 0.06,
+   "46": 0.08,
+   "47": 0.04,
+   "48": 0.1,
+   "49": 0.12,
+   "50": 0.04
+  },
+  "top": [
+   2,
+   1,
+   6,
+   14,
+   27
+  ],
+  "remembered_winners": [],
+  "note": "I have no actual memory of the results of this sprint, so none of these are recalled winners. The probabilities are guesses from the titles alone. I favored projects that look empirically concrete, with a clear headline finding on probes, self-report versus internal state, or causal tests. I gave lower odds to vague one-word titles and to titles off the sprint's theme, such as #35."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3697,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 1771,
+  "output_tokens_details": {
+   "thinking_tokens": 1208
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3697,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

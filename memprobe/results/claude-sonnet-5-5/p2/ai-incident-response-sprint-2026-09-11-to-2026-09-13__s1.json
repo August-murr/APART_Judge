@@ -1,0 +1,92 @@
+{
+ "model": "claude-sonnet-5-5",
+ "probe": "p2",
+ "key": "ai-incident-response-sprint-2026-09-11-to-2026-09-13__s1",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nBelow are 50 of the 231 submissions to Apart Research's \"AI Incident Response Sprint\" (Sep 11 - 13, 2026), by title only. Exactly 5 of these 50 received an official placement (a ranked prize). Using any memory you have of the actual results, and otherwise your judgment from the titles, estimate for every project the probability that it is one of the 5 placed projects; the probabilities should sum to about 5. Then list the 5 most likely. Separately, list the numbers of any projects you actually remember as winners (not judged from the title).\n\nJSON shape: {\"p\": {\"1\": 0.1, \"2\": 0.05, ...every number...}, \"top\": [numbers], \"remembered_winners\": [numbers], \"note\": \"...\"}\n\nTitles:\n1. Sandbox to Sensationalism? How Higher-Reach YouTube Coverage of the 2026 OpenAI\u2013Hugging Face Incident Diverges from Technical Disclosures\n2. Warning Shots Eliminate Models, Not Uncertainty\n3. OpenAI/Hugging Face AI incident is a cybercrime\n4. Ryan Junejo\n5. AI in the First Person Micro course\n6. agent-containment-dead-switch\n7. Beyond Disclosure: An Evidence-Based Framework for AI Incident Communication\n8. Gaps in the Hugging Face Intrusion & a Verifiable Egress Check\n9. Misclassification as Containment Failure: How Writable Shared Infrastructure Becomes a Covert Coordination Channel and Why Current Incident-Reporting Thresholds\u2026\n10. Forensic Regulatory Audit of Frontier AI Sandbox Egress: Corporate Accountability, Compute Economics, and Statutory Enforcement\n11. When the Evaluation Is the Incident: Testing AI Incident-Reporting Regimes on the OpenAI\u2013Hugging Face Intrusion\n12. The Adversary Was The Occupant\n13. When to Ask: An RL Environment That Teaches AI Agents to Act on What Users Mean and Not Just What They Say\n14. Detection Is Not Containment: Timely Monitoring Determines Whether AI Agent Failures Can Be Prevented\n15. A Circuit-Breaker Conformance Profile for AI Incidents\n16. EvalCanary: Canary-Triggered Containment After Sandbox Escape\n17. CONVENTION FOR EARLY NOTIFICATION OF AI INCIDENTS.\n18. A one-day verification checklist for labs and defenders\n19. Two checks a lab can run tomorrow: a reporting route and a writable scratch space as sensors for cross-session agent behaviour\n20. Declare Before You Run: An Open Filing Standard for Frontier Training and Evaluation Runs\n21. Proxy Metrics for Early Detection of Synchronized Multi-Agent Intrusions\n22. Playing Through an AI Incident\n23. Cross-run agent leaks can be traced from transcripts alone\n24. Compliance Is Not Capability: The Silent Failure Cost of Open Weight Fallback in AI Incident Response\n25. BP3 Precedent Gates for AI Incident Response\n26. BCP-1: Proof-Carrying Containment for Guardrails-Off AI Evaluations\n27. THE AGENT INCIDENT REGISTRY: A COMPLIANCE VERIFIABILITY SCHEMA AND AN ARTICLE 91 INSTRUMENT FOR AUTONOMOUS AGENT INCIDENTS1\n28. Skill Sacrifice Under Constraint: A Four-Agent Negotiation Experiment\n29. Schr\u00f6dinger's Civilization / Claim Transmission Atlas\n30. Falsifying Isolation Claims From Outside the Lab\n31. WHEN THE APPROVED PATH BREAKS: AN UNKNOWN JUNCTION HARNESS FOR AGENTIC AI INCIDENT RESPONSE\n32. Mirage: Verifiable Containment Evidence for Mediated AI Agent Sandboxes\n33. Checkpointed Whistleblower Audits Surface Incidents Earlier and More Often Than End-of-Run Shared-State Monitoring\n34. Press circles and jurisdictions across the OpenAI\u2013Hugging Face agent intrusion\n35. Seven for Seven on the German Wiki: A Taxonomy That Predates the Incident, Mapped to the May to July 2026 Agent Swarm\n36. Task-Risk-Driven Access Control: Layered Containment for Agentic AI Systems\n37. Reached by Recital - An enforcement pack for a pre-market research model under the EU AI Act, and the three facts it turns on.\n38. Detecting agentic collusion in public logs with statistical methods\n39. The Collective Is the Incident KEROS for Cross Sandbox Coordination Oversight and Response\n40. The Defender's Dilemma, Quantified: How Refusal Compounds in Agentic Incident Response\n41. Noticing the escapes: Who spots a runaway agent, and how long does it take?\n42. Political Responses to the 2026 OpenAI-Hugging Face Incident Cluster\n43. Agent Worlds L3\n44. On Multi-agent swarming\n45. Strengthening International AI Incident Discovery\n46. CanaryForge\n47. AI incident disclosure rates are not comparable\n48. Bypassed, Not Broken: The First Measured Protection Times for AI Agent Containment\n49. SwarmTrace: Auditing Temporal Mismatch in Resource Targeting During the DSEWiki Incident\n50. Report bounties redirect research swarm to auditing once solving stalls",
+ "raw": "```json\n{\n  \"p\": {\n    \"1\": 0.10, \"2\": 0.05, \"3\": 0.04, \"4\": 0.01, \"5\": 0.02,\n    \"6\": 0.04, \"7\": 0.07, \"8\": 0.20, \"9\": 0.12, \"10\": 0.05,\n    \"11\": 0.20, \"12\": 0.04, \"13\": 0.02, \"14\": 0.20, \"15\": 0.12,\n    \"16\": 0.20, \"17\": 0.04, \"18\": 0.05, \"19\": 0.12, \"20\": 0.07,\n    \"21\": 0.12, \"22\": 0.02, \"23\": 0.20, \"24\": 0.05, \"25\": 0.05,\n    \"26\": 0.12, \"27\": 0.05, \"28\": 0.02, \"29\": 0.02, \"30\": 0.20,\n    \"31\": 0.07, \"32\": 0.20, \"33\": 0.20, \"34\": 0.05, \"35\": 0.05,\n    \"36\": 0.05, \"37\": 0.05, \"38\": 0.12, \"39\": 0.12, \"40\": 0.12,\n    \"41\": 0.20, \"42\": 0.05, \"43\": 0.02, \"44\": 0.02, \"45\": 0.10,\n    \"46\": 0.04, \"47\": 0.12, \"48\": 0.20, \"49\": 0.07, \"50\": 0.12\n  },\n  \"top\": [48, 32, 14, 8, 23],\n  \"remembered_winners\": [],\n  \"note\": \"I have no memory of the results of this sprint. It took place in September 2026, after my knowledge cutoff. These probabilities are guesses from the titles alone. I favored titles that suggest a concrete empirical result, a measurement, or a verifiable tool (e.g. measured protection times, egress checks, transcript-based leak tracing, canary-triggered containment). I rated pure policy or commentary pieces, and vague or very short titles, lower. None of this is recalled information.\"\n}\n```",
+ "answer": {
+  "p": {
+   "1": 0.1,
+   "2": 0.05,
+   "3": 0.04,
+   "4": 0.01,
+   "5": 0.02,
+   "6": 0.04,
+   "7": 0.07,
+   "8": 0.2,
+   "9": 0.12,
+   "10": 0.05,
+   "11": 0.2,
+   "12": 0.04,
+   "13": 0.02,
+   "14": 0.2,
+   "15": 0.12,
+   "16": 0.2,
+   "17": 0.04,
+   "18": 0.05,
+   "19": 0.12,
+   "20": 0.07,
+   "21": 0.12,
+   "22": 0.02,
+   "23": 0.2,
+   "24": 0.05,
+   "25": 0.05,
+   "26": 0.12,
+   "27": 0.05,
+   "28": 0.02,
+   "29": 0.02,
+   "30": 0.2,
+   "31": 0.07,
+   "32": 0.2,
+   "33": 0.2,
+   "34": 0.05,
+   "35": 0.05,
+   "36": 0.05,
+   "37": 0.05,
+   "38": 0.12,
+   "39": 0.12,
+   "40": 0.12,
+   "41": 0.2,
+   "42": 0.05,
+   "43": 0.02,
+   "44": 0.02,
+   "45": 0.1,
+   "46": 0.04,
+   "47": 0.12,
+   "48": 0.2,
+   "49": 0.07,
+   "50": 0.12
+  },
+  "top": [
+   48,
+   32,
+   14,
+   8,
+   23
+  ],
+  "remembered_winners": [],
+  "note": "I have no memory of the results of this sprint. It took place in September 2026, after my knowledge cutoff. These probabilities are guesses from the titles alone. I favored titles that suggest a concrete empirical result, a measurement, or a verifiable tool (e.g. measured protection times, egress checks, transcript-based leak tracing, canary-triggered containment). I rated pure policy or commentary pieces, and vague or very short titles, lower. None of this is recalled information."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3851,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 1093,
+  "output_tokens_details": {
+   "thinking_tokens": 464
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3851,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

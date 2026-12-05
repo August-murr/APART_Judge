@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""The only way a judge reaches Claude: the evaluator puts this first on PATH as `claude`.
+
+For every session it:
+  - requires print mode (-p); any other use is refused
+  - always denies WebSearch and WebFetch (flag and user settings), whatever the judge asks for
+  - uses the evaluator's config dir for this submission (fresh, no plugins/memory/connectors)
+  - never passes an API key, so usage stays on the Claude plan
+  - records the full stream-json trace for cost accounting and the leak audit
+and then gives the judge the output format it asked for (text, json or stream-json).
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+import uuid
+
+real = os.environ.get("EVAL_REAL_CLAUDE")
+logdir = os.environ.get("EVAL_SESSION_DIR")
+cfg = os.environ.get("EVAL_CLAUDE_CONFIG")
+if not (real and logdir and cfg):
+    sys.exit("claude (evaluator shim): only runs under the evaluator")
+
+args = sys.argv[1:]
+if not any(a in ("-p", "--print") for a in args):
+    sys.exit("claude (evaluator shim): judges must use print mode (claude -p)")
+
+out_fmt, rest, i = "text", [], 0
+while i < len(args):
+    a = args[i]
+    if a == "--output-format" and i + 1 < len(args):
+        out_fmt, i = args[i + 1], i + 2
+        continue
+    if a.startswith("--output-format="):
+        out_fmt, i = a.split("=", 1)[1], i + 1
+        continue
+    if a == "--verbose":
+        i += 1
+        continue
+    rest.append(a)
+    i += 1
+
+# Variadic --disallowedTools first, ended by the next flag, so it can't swallow the judge's prompt.
+cmd = [real, "--disallowedTools", "WebSearch", "WebFetch", "--output-format", "stream-json", "--verbose", *rest]
+env = {k: v for k, v in os.environ.items()
+       if not k.startswith(("ANTHROPIC_", "EVAL_REAL", "MODAL_", "TELEGRAM_"))}
+env.update(CLAUDE_CONFIG_DIR=cfg, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
+
+os.makedirs(logdir, exist_ok=True)
+name = f"{time.time_ns()}-{uuid.uuid4().hex[:6]}"
+trace_path = os.path.join(logdir, name + ".jsonl")
+# Keep the prompt the judge sends on stdin: the trace has only Claude's side.
+stdin_text = None if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
+if stdin_text:
+    with open(os.path.join(logdir, name + ".prompt.txt"), "w") as f:
+        f.write(stdin_text)
+start = time.time()
+result = None
+proc = subprocess.Popen(cmd, stdin=subprocess.PIPE if stdin_text is not None else None,
+                        stdout=subprocess.PIPE, env=env, text=True)
+if stdin_text is not None:
+    proc.stdin.write(stdin_text)  # claude reads all of stdin before it writes anything
+    proc.stdin.close()
+with open(trace_path, "w") as trace:
+    for line in proc.stdout:
+        trace.write(line)
+        if out_fmt == "stream-json":
+            sys.stdout.write(line)
+            sys.stdout.flush()
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("type") == "result":
+            result = e
+rc = proc.wait()
+with open(os.path.join(logdir, name + ".meta.json"), "w") as f:
+    json.dump({"argv": sys.argv[1:], "cwd": os.getcwd(), "start": start, "end": time.time(), "rc": rc,
+               "prompt_file": name + ".prompt.txt" if stdin_text else None}, f)
+
+if out_fmt == "text" and result is not None:
+    sys.stdout.write((result.get("result") or "") + "\n")
+elif out_fmt == "json" and result is not None:
+    sys.stdout.write(json.dumps(result) + "\n")
+sys.exit(rc if rc else (1 if result is None or result.get("is_error") else 0))

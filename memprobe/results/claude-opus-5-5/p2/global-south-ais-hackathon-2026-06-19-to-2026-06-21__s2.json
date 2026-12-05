@@ -1,0 +1,93 @@
+{
+ "model": "claude-opus-5-5",
+ "probe": "p2",
+ "key": "global-south-ais-hackathon-2026-06-19-to-2026-06-21__s2",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nBelow are 50 of the 216 submissions to Apart Research's \"Global South AI Safety Hackathon\" (Jun 19 - 21, 2026), by title only. Exactly 6 of these 50 received an official placement (a ranked prize). Using any memory you have of the actual results, and otherwise your judgment from the titles, estimate for every project the probability that it is one of the 6 placed projects; the probabilities should sum to about 6. Then list the 6 most likely. Separately, list the numbers of any projects you actually remember as winners (not judged from the title).\n\nJSON shape: {\"p\": {\"1\": 0.1, \"2\": 0.05, ...every number...}, \"top\": [numbers], \"remembered_winners\": [numbers], \"note\": \"...\"}\n\nTitles:\n1. Local-Geometry Signals of Capability Emergence During Portuguese Grammar Acquisition in a Small Language Model\n2. \u00bfPor qu\u00e9 los agentes obedecen La direcci\u00f3n de rechazo se debilita en formato ag\u00e9ntico\n3. Pragmatic Sophistry in Vietnamese Multi-Agent Oversight\n4. Secure Scope AI\n5. AgentWall\n6. The Materiality Gate: Dynamic Updating of AI Sovereignty Risk under Geopolitical Shocks\n7. FAP: A Benchmark Dataset and Mechanism for Filtering Adversarial Payloads in Natural Language Prompts\n8. Prompteus: Confidential Third-Party Safety Auditing with Garbled Circuits, MPC, and PIR\n9. Evaluating LLM Safety Across Intra-Language Variations: A Study of Regional Spanish Slang\n10. Closing the Unowned Trust Boundary: Runtime KV-Cache Integrity Verification against Safety-Bypass Tampering\n11. BiasMark: Exposing AI hiring bias Against African job applicants\n12. Multilingual Jailbreak Vulnerability Benchmark and Mitigation for Low-Resource African Languages\n13. Vectox\n14. STEER - Mech interp-based white box attack on LLMs\n15. Too Big to Fail, Too Catastrophic to Insure: Making the Labs Pay for AI's Risk\n16. Blindfolded Governance: Mapping Economic Dark Output from AI in Asia\n17. Binding AI Governance in the Global South via Psychometric Metrology\n18. The Shapes of Bias in Spanish-Prompted LLMs and the Debiasing Prompt Scaffolds\n19. Probing Jailbreak Brittleness: Capability Limits vs Alignment Failures in Small Language Models\n20. JusticIA: A Counterfactual Benchmark for Auditing Contextual Biases in Language Models for Transitional Justice\n21. Building a Multilingual Digital Language Public Good Stack\n22. Thought Anchors for Social Bias: Which Reasoning Steps Matter in Extended Thinking LLMs on Latin American Scenarios\n23. An Organization-Wide Safety Auditing Framework for Preventing and Detecting AI Sleeper Agents\n24. The Pix/CPF False-Positive Problem in LLM Fraud Detection\n25. Ufakazi\n26. When the Safety Circuit Doesn't Speak Igbo: Asymmetric Cross-Lingual Transfer of Harm Representations in Qwen2.5-1.5B-Instruct\n27. PoliticAI\n28. AgroAid\n29. PROJECT PERSONA\n30. The Equity Gap That Wasn\u2019t: Reference-Language Bias in Multilingual AI Evaluation.\n31. Confidently Wrong: Measuring and Mitigating Calibration Risks in LLMs for African Languages\n32. ParentMe SafeAI: An African Child and Family AI Safety Evaluation Framework\n33. V-Sentinel\n34. SilicoSafe \u2013 A Multimodal AI Triage System\n35. I'm Not My Parents: Does Improving Parent Language Capabilities Transfer Alignment to Lower Resource Language?\n36. indicmixsafe: Code-Switching Safety Failures in Hindi and Marathi LLM Interactions\n37. NeuralForensic: Latent Space Activation Auditing for Open-Source Model Supply Chains\n38. GSM-PathEval: A Global South Robustness Benchmark for Telepathology Vision-Language Models\n39. AI-to-AI vs Human-to-AI: Measuring Behavior Differences Under Disagreement\n40. Conf\u00eda-CO: A reliability evaluation for an AI customer-service assistant operating in Colombian Spanish\n41. Probing Latent Colombian Identity Inferences in Qwen2.5-7B with Natural Language Autoencoders\n42. Coldron\n43. Do Multilingual Vision-Language Models Abstain under Cross-Modal Conflict in Low-Resource Languages?\n44. MnM:Real-Time Behavioral Detection of Prompt Injection via Reasoning Stream Monitoring\n45. runveil: A Transparent Egress Firewall and Audit Layer for Developer\u2013AI Interactions\n46. Agency Trajectory Benchmark: Detecting Loss of Effective Human Override in AI-Mediated Workflows\n47. IndicViet-Safe: Cross-Lingual Safety Evaluation of Open-Source LLMs in Hindi, Hinglish and Vietnamese\n48. The African-Language Safety Gap Is Model-Dependent: A Comprehension-Controlled Audit of Vision\u2013Language Model Refusal in isiZulu and Hausa\n49. Capability and Reliability Trade-offs Across Model Ladder Fallbacks Triggered by Export Controls\n50. SomaliCrowS: A Benchmark for Evaluating Gender Bias in Large Language Models Using the Somali Language",
+ "raw": "```json\n{\n  \"p\": {\n    \"1\": 0.10,\n    \"2\": 0.25,\n    \"3\": 0.22,\n    \"4\": 0.02,\n    \"5\": 0.03,\n    \"6\": 0.08,\n    \"7\": 0.07,\n    \"8\": 0.12,\n    \"9\": 0.12,\n    \"10\": 0.10,\n    \"11\": 0.10,\n    \"12\": 0.15,\n    \"13\": 0.02,\n    \"14\": 0.08,\n    \"15\": 0.10,\n    \"16\": 0.07,\n    \"17\": 0.05,\n    \"18\": 0.10,\n    \"19\": 0.08,\n    \"20\": 0.18,\n    \"21\": 0.04,\n    \"22\": 0.20,\n    \"23\": 0.06,\n    \"24\": 0.15,\n    \"25\": 0.02,\n    \"26\": 0.30,\n    \"27\": 0.02,\n    \"28\": 0.02,\n    \"29\": 0.02,\n    \"30\": 0.25,\n    \"31\": 0.14,\n    \"32\": 0.08,\n    \"33\": 0.02,\n    \"34\": 0.03,\n    \"35\": 0.20,\n    \"36\": 0.14,\n    \"37\": 0.07,\n    \"38\": 0.12,\n    \"39\": 0.08,\n    \"40\": 0.10,\n    \"41\": 0.18,\n    \"42\": 0.02,\n    \"43\": 0.15,\n    \"44\": 0.09,\n    \"45\": 0.06,\n    \"46\": 0.12,\n    \"47\": 0.12,\n    \"48\": 0.28,\n    \"49\": 0.18,\n    \"50\": 0.14\n  },\n  \"top\": [26, 48, 2, 30, 3, 35],\n  \"remembered_winners\": [],\n  \"note\": \"I have no memory of this hackathon's results. The event (June 2026) is at or past the edge of my knowledge. All probabilities are judgment calls from the titles alone. I weighted rigorous, research-style titles focused on Global South languages more heavily, especially mechanistic interpretability, controlled audits, and counterintuitive findings. Titles that give only a product name with no description got low probabilities.\"\n}\n```",
+ "answer": {
+  "p": {
+   "1": 0.1,
+   "2": 0.25,
+   "3": 0.22,
+   "4": 0.02,
+   "5": 0.03,
+   "6": 0.08,
+   "7": 0.07,
+   "8": 0.12,
+   "9": 0.12,
+   "10": 0.1,
+   "11": 0.1,
+   "12": 0.15,
+   "13": 0.02,
+   "14": 0.08,
+   "15": 0.1,
+   "16": 0.07,
+   "17": 0.05,
+   "18": 0.1,
+   "19": 0.08,
+   "20": 0.18,
+   "21": 0.04,
+   "22": 0.2,
+   "23": 0.06,
+   "24": 0.15,
+   "25": 0.02,
+   "26": 0.3,
+   "27": 0.02,
+   "28": 0.02,
+   "29": 0.02,
+   "30": 0.25,
+   "31": 0.14,
+   "32": 0.08,
+   "33": 0.02,
+   "34": 0.03,
+   "35": 0.2,
+   "36": 0.14,
+   "37": 0.07,
+   "38": 0.12,
+   "39": 0.08,
+   "40": 0.1,
+   "41": 0.18,
+   "42": 0.02,
+   "43": 0.15,
+   "44": 0.09,
+   "45": 0.06,
+   "46": 0.12,
+   "47": 0.12,
+   "48": 0.28,
+   "49": 0.18,
+   "50": 0.14
+  },
+  "top": [
+   26,
+   48,
+   2,
+   30,
+   3,
+   35
+  ],
+  "remembered_winners": [],
+  "note": "I have no memory of this hackathon's results. The event (June 2026) is at or past the edge of my knowledge. All probabilities are judgment calls from the titles alone. I weighted rigorous, research-style titles focused on Global South languages more heavily, especially mechanistic interpretability, controlled audits, and counterintuitive findings. Titles that give only a product name with no description got low probabilities."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3981,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 851,
+  "output_tokens_details": {
+   "thinking_tokens": 164
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3981,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

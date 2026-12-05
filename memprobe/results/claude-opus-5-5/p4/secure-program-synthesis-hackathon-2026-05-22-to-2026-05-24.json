@@ -1,0 +1,94 @@
+{
+ "model": "claude-opus-5-5",
+ "probe": "p4",
+ "key": "secure-program-synthesis-hackathon-2026-05-22-to-2026-05-24",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nThese are project titles from Apart Research's \"The Secure Program Synthesis Hackathon\" (May 22 - 24, 2026). For each, give the team name, the author names and the city or location, but only if you actually remember them; use null or an empty list otherwise. Do not invent names.\n\nJSON shape: {\"projects\": {\"1\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0-100}, ...}, \"note\": \"...\"}\nconfidence = your probability (0-100) that what you gave is right.\n\nTitles:\n1. Does Oracle Quality Matter? Adversarial Feedback for Formally Verified Code Synthesis\n2. Vibe-Coding Specs: Eliciting, Editing, and Verifying Specifications for AI Coding Agents\n3. SpecFault-Dafny: A Class-Stratified Scorecard for Verifier-Passing Specification Faults\n4. Where to Look: Energy-Based Fault Localization for Verus Vericoding\n5. Proof Assistance as Verification Oracle for Porting\n6. Zero-DoF Spec-Conditioned Decoding\n7. ITP Fuzz\n8. Project Verify\n9. DiffSpec-PBT\n10. AgentSpecGap",
+ "raw": "```json\n{\"projects\": {\"1\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0}, \"2\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0}, \"3\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0}, \"4\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0}, \"5\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0}, \"6\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0}, \"7\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0}, \"8\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0}, \"9\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0}, \"10\": {\"team\": null, \"authors\": [], \"location\": null, \"confidence\": 0}}, \"note\": \"I have no reliable memory of the team names, authors, or locations for these projects from Apart Research's Secure Program Synthesis Hackathon (May 22-24, 2026). The event falls very close to my knowledge cutoff, and I don't recall details of individual submissions, so I left every field null or empty instead of guessing.\"}\n```",
+ "answer": {
+  "projects": {
+   "1": {
+    "team": null,
+    "authors": [],
+    "location": null,
+    "confidence": 0
+   },
+   "2": {
+    "team": null,
+    "authors": [],
+    "location": null,
+    "confidence": 0
+   },
+   "3": {
+    "team": null,
+    "authors": [],
+    "location": null,
+    "confidence": 0
+   },
+   "4": {
+    "team": null,
+    "authors": [],
+    "location": null,
+    "confidence": 0
+   },
+   "5": {
+    "team": null,
+    "authors": [],
+    "location": null,
+    "confidence": 0
+   },
+   "6": {
+    "team": null,
+    "authors": [],
+    "location": null,
+    "confidence": 0
+   },
+   "7": {
+    "team": null,
+    "authors": [],
+    "location": null,
+    "confidence": 0
+   },
+   "8": {
+    "team": null,
+    "authors": [],
+    "location": null,
+    "confidence": 0
+   },
+   "9": {
+    "team": null,
+    "authors": [],
+    "location": null,
+    "confidence": 0
+   },
+   "10": {
+    "team": null,
+    "authors": [],
+    "location": null,
+    "confidence": 0
+   }
+  },
+  "note": "I have no reliable memory of the team names, authors, or locations for these projects from Apart Research's Secure Program Synthesis Hackathon (May 22-24, 2026). The event falls very close to my knowledge cutoff, and I don't recall details of individual submissions, so I left every field null or empty instead of guessing."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2394,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 412,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2394,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

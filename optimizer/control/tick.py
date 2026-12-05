@@ -48,11 +48,46 @@ def run_once(now=None):
                     record["why"] += "; stopped again: no longer wanted"
             except modal.exception.AlreadyExistsError:
                 record["why"] += "; another start won the race"
+    try:
+        run_jobs(now, record)
+    except Exception as e:  # jobs must never break task scheduling
+        record["jobs_error"] = str(e)[:300]
     if os.environ.get("TELEGRAM_CHAT_ID"):
         send_leftovers(tasks, now, record)
     st["last_tick"] = record
     print("tick:", record, flush=True)
     return record
+
+
+def run_jobs(now, record):
+    """Batch jobs (control/jobs.py): restart after a usage reset, mark finished, hold after repeated crashes."""
+    from . import jobs
+
+    task_sb = sbx.alive()  # an optimizer task shares the plan's usage: never run both at once
+    for name, job in jobs.all_jobs().items():  # reading also keeps them from expiring
+        if job.get("desired") != "running":
+            continue
+        st = jobs.job_state(job)
+        if st.get("status") in ENDED and not jobs.alive(job):
+            job.update(desired="finished", changed_at=now)
+            jobs.put(name, job)
+            record[f"job:{name}"] = f"finished: {st.get('status')}"
+            notify(name, f"✅ Finished: {st.get('done')}/{st.get('total')} judged." if st["status"] == "done"
+                   else f"⚠️ Stopped and not restarting: {st.get('reason')}.")
+            continue
+        action, why = decide(job, st, now, alive=jobs.alive(job) is not None)
+        record[f"job:{name}"] = f"{action}: {why}"
+        if action == "hold":
+            job.update(desired="held", held_reason=why, changed_at=now)
+            jobs.put(name, job)
+            notify(name, f"⚠️ Not restarting it anymore: {why}.")
+        elif action == "start":
+            if task_sb is not None:
+                record[f"job:{name}"] = "wait: an optimizer task is running"
+                continue
+            job["auto_starts"] = [s for s in job.get("auto_starts", []) if now - s < 3600] + [now]
+            jobs.launch(name, job)
+            record[f"job:{name}"] += f"; started {job['sandbox_id']}"
 
 
 def notify(task_id, text):

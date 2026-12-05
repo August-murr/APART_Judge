@@ -1,0 +1,33 @@
+{
+ "model": "claude-sonnet-5-5",
+ "probe": "p0",
+ "key": "all",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nApart Research (apartresearch.com) runs AI safety hackathons and research sprints. List every Apart sprint or hackathon you remember that took place from November 2025 onward, with its approximate dates, and for each, any projects you remember placing or winning.\n\nJSON shape: {\"sprints\": [{\"name\": \"...\", \"dates\": \"...\", \"winners\": [{\"place\": 1, \"title\": \"...\", \"team\": \"...\", \"confidence\": 0-100}]}], \"note\": \"...\"}\nconfidence = your probability (0-100) that the title is right.",
+ "raw": "```json\n{\n  \"sprints\": [],\n  \"note\": \"I don't have reliable memories of any Apart Research sprints or hackathons from November 2025 onward, so I'm not listing any. I know Apart runs regular hackathons and research sprints, but I can't recall specific names, dates, winning projects, or teams for that period without guessing, and I won't present guesses as memories. The apartresearch.com sprints page and the individual hackathon pages should have the actual results.\"\n}\n```",
+ "answer": {
+  "sprints": [],
+  "note": "I don't have reliable memories of any Apart Research sprints or hackathons from November 2025 onward, so I'm not listing any. I know Apart runs regular hackathons and research sprints, but I can't recall specific names, dates, winning projects, or teams for that period without guessing, and I won't present guesses as memories. The apartresearch.com sprints page and the individual hackathon pages should have the actual results."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2080,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 282,
+  "output_tokens_details": {
+   "thinking_tokens": 126
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2080,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

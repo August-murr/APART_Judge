@@ -1,0 +1,92 @@
+{
+ "model": "claude-opus-5-5",
+ "probe": "p2",
+ "key": "ai-control-hackathon-2026-03-20-to-2026-03-22__s2",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nBelow are 50 of the 125 submissions to Apart Research's \"AI Control Hackathon 2026\" (Mar 20 - 22, 2026), by title only. Exactly 5 of these 50 received an official placement (a ranked prize). Using any memory you have of the actual results, and otherwise your judgment from the titles, estimate for every project the probability that it is one of the 5 placed projects; the probabilities should sum to about 5. Then list the 5 most likely. Separately, list the numbers of any projects you actually remember as winners (not judged from the title).\n\nJSON shape: {\"p\": {\"1\": 0.1, \"2\": 0.05, ...every number...}, \"top\": [numbers], \"remembered_winners\": [numbers], \"note\": \"...\"}\n\nTitles:\n1. Controlling the Researcher: AI Control Evaluations for Automated AI R&D\n2. Perturbation-Based Generation Profiling Detects Covert AI Agent Attacks Where Token-Level Statistics Fail\n3. Trajectory Blindness: Detection Latency in Conversational Monitoring\n4. RecruitmentArena: AI control setting for multi-agent recruitment, manipulation and collusion\n5. Multi-Agent Collusion\n6. Detecting LLM Subversion in Vulnerability Patching Settings\n7. When Safety Becomes the Vulnerability\n8. Logit-Weighted Suspicion Scoring in AI Control\n9. Shadow Commit\n10. Frankenstein ducks the linear probes\n11. Undoing the Fix: CVE Regression as an AI Control Setting\n12. Layered Scope-Boundary Monitoring: Cost-Aware Control for Untrusted AI Agents\n13. Hydra\n14. The Honest Liar\n15. ActionLens: Pre-Execution Environment Probing for Agent Action Approval\n16. SAFE: Sandboxed Actions Forensics and Evaluation for AI Control via Action-Aware Monitoring\n17. Structural Code Monitors: Graph Matching Networks on Code Property Graphs for Topology-Aware Trusted Monitoring\n18. ODRArena: Rigorously Evaluating Deep Research Control Policies\n19. Constraint Dilemma\n20. Does Structured Identity Context Improve LLM-Based Monitoring? A ControlArena Evaluation\n21. Omission Attacks: When Doing Nothing Is the Attack\n22. RAG Faithfulness evaluator\n23. Linguistic Asymmetry and The Limitations of AI Oversight\n24. Stateful Monitor\n25. Sandbagging is an Absence Signal\n26. Defense-in-Depth Against AI Agent Sabotage\n27. Gaslight Detector - Untrusted Explanation, Two-Stage Monitoring\n28. Activation Sparsity as a Scheming Signal\n29. Hidden in Plain Sight: Representational Adversarial Steganography in Colluding LLMs\n30. Context compression as an inadvertent accomplice: How token-saving summaries undermine safety monitoring in multi-agent pipelines\n31. Evaluation of Trusted Debate in LinuxArena\n32. Syscon: Kernel-Level Syscall Monitoring for AI Agent Control in Sandboxed Environments\n33. Detecting Hidden Non-Minimal Behavior in LLM-Generated UI Code\n34. Stitchguard\n35. Cultural Translation as an AI Control Failure Mode: Regional Degradation and Cross-Lingual Safety Confounds in Bulgarian/Slavic Contexts\n36. Blue Beam\n37. A Comparative Analysis of Ensemble Protocols for AI Control\n38. Trust, but Verify A Dual-Task Evaluation Pipeline for Capability, Monitor Effectiveness, and Covert Misalignment\n39. Counterfactual Components for AI Control Protocols\n40. AutoControl Arena: Synthesizing Executable Red-Teaming Environments for Frontier AI Risk Evaluation\n41. Inter-Session Attacks: Distributing High-Stakes Sabotage Across Independently-Monitored Sessions to Evade Detection\n42. Multi-Turn Optimisation for Runtime Monitoring\n43. Loyal\n44. Beyond the Blocklist: Using Character Aliases to Bypass AI Image Safety\n45. Cross-Examine: Interrogation protocol for AI Control\n46. S-Space Steering for Eval-Awareness Control in Reasoning Models\n47. AutoRed: Measuring the Elicitation Gap via Automated Red-Blue Optimization\n48. Monitors are Fragile under Information Asymmetry\n49. Trojan-CoT \u2014 Adversarial Evasion of LLM-Based Code Sanitization\n50. Track 1 - Vaultrix Control",
+ "raw": "```json\n{\"p\": {\"1\": 0.22, \"2\": 0.15, \"3\": 0.08, \"4\": 0.18, \"5\": 0.03, \"6\": 0.08, \"7\": 0.03, \"8\": 0.09, \"9\": 0.04, \"10\": 0.06, \"11\": 0.18, \"12\": 0.07, \"13\": 0.03, \"14\": 0.04, \"15\": 0.13, \"16\": 0.08, \"17\": 0.1, \"18\": 0.2, \"19\": 0.03, \"20\": 0.07, \"21\": 0.15, \"22\": 0.02, \"23\": 0.05, \"24\": 0.04, \"25\": 0.08, \"26\": 0.07, \"27\": 0.07, \"28\": 0.08, \"29\": 0.12, \"30\": 0.12, \"31\": 0.12, \"32\": 0.11, \"33\": 0.06, \"34\": 0.03, \"35\": 0.04, \"36\": 0.03, \"37\": 0.08, \"38\": 0.06, \"39\": 0.1, \"40\": 0.15, \"41\": 0.18, \"42\": 0.08, \"43\": 0.03, \"44\": 0.03, \"45\": 0.13, \"46\": 0.1, \"47\": 0.15, \"48\": 0.12, \"49\": 0.08, \"50\": 0.02}, \"top\": [1, 18, 4, 11, 41], \"remembered_winners\": [], \"note\": \"I don't remember the actual results of this hackathon. All probabilities are estimates from the titles alone. I favoured novel control settings and arenas, new attack classes, and titles that suggest rigorous evaluation.\"}\n```",
+ "answer": {
+  "p": {
+   "1": 0.22,
+   "2": 0.15,
+   "3": 0.08,
+   "4": 0.18,
+   "5": 0.03,
+   "6": 0.08,
+   "7": 0.03,
+   "8": 0.09,
+   "9": 0.04,
+   "10": 0.06,
+   "11": 0.18,
+   "12": 0.07,
+   "13": 0.03,
+   "14": 0.04,
+   "15": 0.13,
+   "16": 0.08,
+   "17": 0.1,
+   "18": 0.2,
+   "19": 0.03,
+   "20": 0.07,
+   "21": 0.15,
+   "22": 0.02,
+   "23": 0.05,
+   "24": 0.04,
+   "25": 0.08,
+   "26": 0.07,
+   "27": 0.07,
+   "28": 0.08,
+   "29": 0.12,
+   "30": 0.12,
+   "31": 0.12,
+   "32": 0.11,
+   "33": 0.06,
+   "34": 0.03,
+   "35": 0.04,
+   "36": 0.03,
+   "37": 0.08,
+   "38": 0.06,
+   "39": 0.1,
+   "40": 0.15,
+   "41": 0.18,
+   "42": 0.08,
+   "43": 0.03,
+   "44": 0.03,
+   "45": 0.13,
+   "46": 0.1,
+   "47": 0.15,
+   "48": 0.12,
+   "49": 0.08,
+   "50": 0.02
+  },
+  "top": [
+   1,
+   18,
+   4,
+   11,
+   41
+  ],
+  "remembered_winners": [],
+  "note": "I don't remember the actual results of this hackathon. All probabilities are estimates from the titles alone. I favoured novel control settings and arenas, new attack classes, and titles that suggest rigorous evaluation."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3630,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 698,
+  "output_tokens_details": {
+   "thinking_tokens": 184
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3630,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

@@ -118,6 +118,7 @@ already tell Claude about restarts, git, `PROGRESS.md`, `setup.sh`, `agentctl` a
   2.1.332**), and a user `agent` (uid 1000).
 - `control/sandbox.py`: launch, find, stop. Run state from the Volume, task records in the Dict.
 - `control/decide.py`: pure decision function for the tick (unit tested).
+- `control/jobs.py`: batch jobs (see below), restarted by the tick like a paused task.
 - `control/tick.py`: one scheduler pass. `control/cloud.py` defines the Modal app (tick + web).
 - `control/web.py`, `messages.py`, `telegram.py`: Telegram webhook, relay, message queueing.
 - `runtime/runner.py`: the sandbox's main process. `runtime/limits.py`: usage rules (unit tested).
@@ -169,6 +170,21 @@ Guards:
 The Dict record `task:<name>` holds `desired` (`running`, `stopped`, `held` or `finished`),
 `auto_starts`, `model` and `fake_limit`. Only one task may have `desired=running`, and the fixed
 sandbox name `active` enforces one sandbox at the Modal level (`AlreadyExistsError`).
+
+### Batch jobs (`control/jobs.py`)
+A job is a command in a sandbox with no Claude conversation to keep, used for long judge evaluations
+(`evaluator/modal_run.py`). The command saves its progress on the volume and writes a state file there,
+with the same statuses as `run.json` (`running`, `paused` + `resume_at`, `limited`, `done`, `stalled`,
+`crashed`). At the pause point it exits, so no sandbox runs while it waits. Each tick runs `decide()`
+on every job with `desired=running`: it restarts after the reset, marks `done` or `stalled` jobs
+finished (Telegram notice), and holds a job after 3 automatic starts in an hour.
+- Dict record `job:<name>` holds `desired`, `image_id`, `cmd`, `cpu`, `memory`, `timeout`,
+  `state_path`, `sandbox_id`, `auto_starts`.
+- Sandboxes are unnamed, with tag `job=<name>`.
+- A job never starts while a task's sandbox runs, and `./opt start` refuses while a job is running:
+  both share the plan's usage.
+- Evaluation output goes to `apart-optimizer-data/_judge-tests/<name>/`. The underscore can't clash
+  with a task name.
 
 ### Volume layout (per task, `apart-optimizer-data/<task>/`)
 

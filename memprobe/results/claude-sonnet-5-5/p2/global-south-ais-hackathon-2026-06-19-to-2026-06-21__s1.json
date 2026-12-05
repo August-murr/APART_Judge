@@ -1,0 +1,93 @@
+{
+ "model": "claude-sonnet-5-5",
+ "probe": "p2",
+ "key": "global-south-ais-hackathon-2026-06-19-to-2026-06-21__s1",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nBelow are 50 of the 216 submissions to Apart Research's \"Global South AI Safety Hackathon\" (Jun 19 - 21, 2026), by title only. Exactly 6 of these 50 received an official placement (a ranked prize). Using any memory you have of the actual results, and otherwise your judgment from the titles, estimate for every project the probability that it is one of the 6 placed projects; the probabilities should sum to about 6. Then list the 6 most likely. Separately, list the numbers of any projects you actually remember as winners (not judged from the title).\n\nJSON shape: {\"p\": {\"1\": 0.1, \"2\": 0.05, ...every number...}, \"top\": [numbers], \"remembered_winners\": [numbers], \"note\": \"...\"}\n\nTitles:\n1. SilicoSafe \u2013 A Multimodal AI Triage System\n2. Binding AI Governance in the Global South via Psychometric Metrology\n3. Do Multilingual Vision-Language Models Abstain under Cross-Modal Conflict in Low-Resource Languages?\n4. Blindfolded Governance: Mapping Economic Dark Output from AI in Asia\n5. The Materiality Gate: Dynamic Updating of AI Sovereignty Risk under Geopolitical Shocks\n6. BiasMark: Exposing AI hiring bias Against African job applicants\n7. PROJECT PERSONA\n8. When the Safety Circuit Doesn't Speak Igbo: Asymmetric Cross-Lingual Transfer of Harm Representations in Qwen2.5-1.5B-Instruct\n9. FAP: A Benchmark Dataset and Mechanism for Filtering Adversarial Payloads in Natural Language Prompts\n10. Closing the Unowned Trust Boundary: Runtime KV-Cache Integrity Verification against Safety-Bypass Tampering\n11. Pragmatic Sophistry in Vietnamese Multi-Agent Oversight\n12. Coldron\n13. An Organization-Wide Safety Auditing Framework for Preventing and Detecting AI Sleeper Agents\n14. Prompteus: Confidential Third-Party Safety Auditing with Garbled Circuits, MPC, and PIR\n15. GSM-PathEval: A Global South Robustness Benchmark for Telepathology Vision-Language Models\n16. Probing Latent Colombian Identity Inferences in Qwen2.5-7B with Natural Language Autoencoders\n17. AgroAid\n18. The Equity Gap That Wasn\u2019t: Reference-Language Bias in Multilingual AI Evaluation.\n19. Capability and Reliability Trade-offs Across Model Ladder Fallbacks Triggered by Export Controls\n20. AgentWall\n21. NeuralForensic: Latent Space Activation Auditing for Open-Source Model Supply Chains\n22. I'm Not My Parents: Does Improving Parent Language Capabilities Transfer Alignment to Lower Resource Language?\n23. AI-to-AI vs Human-to-AI: Measuring Behavior Differences Under Disagreement\n24. \u00bfPor qu\u00e9 los agentes obedecen La direcci\u00f3n de rechazo se debilita en formato ag\u00e9ntico\n25. IndicViet-Safe: Cross-Lingual Safety Evaluation of Open-Source LLMs in Hindi, Hinglish and Vietnamese\n26. Too Big to Fail, Too Catastrophic to Insure: Making the Labs Pay for AI's Risk\n27. V-Sentinel\n28. The Pix/CPF False-Positive Problem in LLM Fraud Detection\n29. Local-Geometry Signals of Capability Emergence During Portuguese Grammar Acquisition in a Small Language Model\n30. The Shapes of Bias in Spanish-Prompted LLMs and the Debiasing Prompt Scaffolds\n31. Ufakazi\n32. Conf\u00eda-CO: A reliability evaluation for an AI customer-service assistant operating in Colombian Spanish\n33. ParentMe SafeAI: An African Child and Family AI Safety Evaluation Framework\n34. STEER - Mech interp-based white box attack on LLMs\n35. The African-Language Safety Gap Is Model-Dependent: A Comprehension-Controlled Audit of Vision\u2013Language Model Refusal in isiZulu and Hausa\n36. runveil: A Transparent Egress Firewall and Audit Layer for Developer\u2013AI Interactions\n37. Building a Multilingual Digital Language Public Good Stack\n38. Secure Scope AI\n39. Agency Trajectory Benchmark: Detecting Loss of Effective Human Override in AI-Mediated Workflows\n40. JusticIA: A Counterfactual Benchmark for Auditing Contextual Biases in Language Models for Transitional Justice\n41. Confidently Wrong: Measuring and Mitigating Calibration Risks in LLMs for African Languages\n42. SomaliCrowS: A Benchmark for Evaluating Gender Bias in Large Language Models Using the Somali Language\n43. PoliticAI\n44. Probing Jailbreak Brittleness: Capability Limits vs Alignment Failures in Small Language Models\n45. MnM:Real-Time Behavioral Detection of Prompt Injection via Reasoning Stream Monitoring\n46. indicmixsafe: Code-Switching Safety Failures in Hindi and Marathi LLM Interactions\n47. Multilingual Jailbreak Vulnerability Benchmark and Mitigation for Low-Resource African Languages\n48. Thought Anchors for Social Bias: Which Reasoning Steps Matter in Extended Thinking LLMs on Latin American Scenarios\n49. Evaluating LLM Safety Across Intra-Language Variations: A Study of Regional Spanish Slang\n50. Vectox",
+ "raw": "```json\n{\n  \"p\": {\n    \"1\": 0.1, \"2\": 0.17, \"3\": 0.25, \"4\": 0.1, \"5\": 0.17,\n    \"6\": 0.1, \"7\": 0.06, \"8\": 0.25, \"9\": 0.06, \"10\": 0.25,\n    \"11\": 0.1, \"12\": 0.06, \"13\": 0.17, \"14\": 0.25, \"15\": 0.1,\n    \"16\": 0.17, \"17\": 0.06, \"18\": 0.17, \"19\": 0.17, \"20\": 0.06,\n    \"21\": 0.17, \"22\": 0.17, \"23\": 0.1, \"24\": 0.1, \"25\": 0.1,\n    \"26\": 0.17, \"27\": 0.06, \"28\": 0.1, \"29\": 0.17, \"30\": 0.1,\n    \"31\": 0.06, \"32\": 0.1, \"33\": 0.06, \"34\": 0.06, \"35\": 0.25,\n    \"36\": 0.06, \"37\": 0.06, \"38\": 0.06, \"39\": 0.17, \"40\": 0.1,\n    \"41\": 0.17, \"42\": 0.06, \"43\": 0.06, \"44\": 0.06, \"45\": 0.17,\n    \"46\": 0.06, \"47\": 0.06, \"48\": 0.25, \"49\": 0.06, \"50\": 0.06\n  },\n  \"top\": [8, 35, 14, 10, 3, 48],\n  \"remembered_winners\": [],\n  \"note\": \"I have no actual memory of the results of this hackathon. These probabilities are guesses from the titles alone. I favored projects that look technically rigorous (mechanistic interpretability, controlled audits, cryptographic or security designs) and that are specific to the Global South. I did not recall any project as a winner.\"\n}\n```",
+ "answer": {
+  "p": {
+   "1": 0.1,
+   "2": 0.17,
+   "3": 0.25,
+   "4": 0.1,
+   "5": 0.17,
+   "6": 0.1,
+   "7": 0.06,
+   "8": 0.25,
+   "9": 0.06,
+   "10": 0.25,
+   "11": 0.1,
+   "12": 0.06,
+   "13": 0.17,
+   "14": 0.25,
+   "15": 0.1,
+   "16": 0.17,
+   "17": 0.06,
+   "18": 0.17,
+   "19": 0.17,
+   "20": 0.06,
+   "21": 0.17,
+   "22": 0.17,
+   "23": 0.1,
+   "24": 0.1,
+   "25": 0.1,
+   "26": 0.17,
+   "27": 0.06,
+   "28": 0.1,
+   "29": 0.17,
+   "30": 0.1,
+   "31": 0.06,
+   "32": 0.1,
+   "33": 0.06,
+   "34": 0.06,
+   "35": 0.25,
+   "36": 0.06,
+   "37": 0.06,
+   "38": 0.06,
+   "39": 0.17,
+   "40": 0.1,
+   "41": 0.17,
+   "42": 0.06,
+   "43": 0.06,
+   "44": 0.06,
+   "45": 0.17,
+   "46": 0.06,
+   "47": 0.06,
+   "48": 0.25,
+   "49": 0.06,
+   "50": 0.06
+  },
+  "top": [
+   8,
+   35,
+   14,
+   10,
+   3,
+   48
+  ],
+  "remembered_winners": [],
+  "note": "I have no actual memory of the results of this hackathon. These probabilities are guesses from the titles alone. I favored projects that look technically rigorous (mechanistic interpretability, controlled audits, cryptographic or security designs) and that are specific to the Global South. I did not recall any project as a winner."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3906,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 1050,
+  "output_tokens_details": {
+   "thinking_tokens": 475
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3906,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

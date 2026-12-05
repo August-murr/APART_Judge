@@ -7,3 +7,10 @@
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Local copy of the APART dataset (cloned from August-murr/APART_Sprints_Data)
+.data/
+# Built judge bundles (env/prepare.py)
+.build/
+# Evaluation runs: outputs, traces, cache (evaluator/)
+runs/

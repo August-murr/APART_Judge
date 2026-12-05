@@ -1,0 +1,92 @@
+{
+ "model": "claude-sonnet-5-5",
+ "probe": "p2",
+ "key": "ai-manipulation-hackathon-2026-01-09-to-2026-01-11__s2",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nBelow are 50 of the 70 submissions to Apart Research's \"AI Manipulation Hackathon\" (Jan 9 - 11, 2026), by title only. Exactly 5 of these 50 received an official placement (a ranked prize). Using any memory you have of the actual results, and otherwise your judgment from the titles, estimate for every project the probability that it is one of the 5 placed projects; the probabilities should sum to about 5. Then list the 5 most likely. Separately, list the numbers of any projects you actually remember as winners (not judged from the title).\n\nJSON shape: {\"p\": {\"1\": 0.1, \"2\": 0.05, ...every number...}, \"top\": [numbers], \"remembered_winners\": [numbers], \"note\": \"...\"}\n\nTitles:\n1. Deception-Lens\n2. Curvature-aware sycophancy reduction\n3. Playing Dumb: Detecting Sandbagging in Frontier LLMs via Consistency Checks\n4. VeilBench\n5. SEED Framework Evaluation\n6. Biased Attractiveness Bench (BAB): Image Reward Models Confuse Attractiveness with Realism\n7. Dangerous Affirmation or Responsible Correction? Evaluating Sycophancy in AI Health Advice\n8. \"Mind the Gap\": Benchmarks vs. Real-World Manipulation in LLMs\n9. The Devil\u2019s Tongue: Inference-Time Scaling Laws and Universality of AI Sycophancy\n10. Cross-Linguistic Sycophancy in Frontier LLMs: A Benchmark Study\n11. Persona-aware-dialogue-manipulation\n12. Nexus Station\n13. AgentRedline: Propensity Evaluations for Emergent Inter-Model Manipulation in Agentic AI Systems\n14. Emergent Strategic Behavior in Multi-Agent LLM Systems: A Study of Cooperation, Deception, and Coalition Formation\n15. Evaluating the Technical Effectiveness and Legislative Practicality of AI Safety Frameworks\n16. ConvoGraph: Uncovering Structural Sycophancy via Heterogeneous Graph Transformers\n17. Adversarial Prompting for Sycophancy Detection: Span Annotation and Multi-Turn Analysis\n18. Who Does Your AI Serve? Manipulation By and Of AI Assistants\n19. FV-Deception\n20. D-GAMM A Multi-Turn Benchmark for Dark-Patterns and Gradual Autonomy Manipulation\n21. Intransient: TweetTracker\n22. AI Swarms Manipulation: How Coordinated Infiltrator Agents Shift Community Beliefs\n23. SycophantSee - Activation-based diagnostics for prompt engineering: monitoring sycophancy at prompt and generation time\n24. The Alignment Gap: Measuring Regressive Sycophancy in AI-Driven Medical Advice\n25. VexReinforce\n26. Detecting Adversarial Prompts in Business Context\n27. Adversarial Dialectics: Mitigating AI Persuasion Risks through High-Fidelity Multi-Agent Debate\n28. Deception Scales: How Strategic Manipulation Emerges in Complex LLM Negotiations\n29. NeuroGuard https://apartresearch.com/project/neuroguard--gb0p\n30. Sandbagging Detection via Consistency Probing\n31. Manipulation Playground\n32. Stopping AI Manipulation: Conditional Alignment at Zero Capability Cost\n33. Think Right, Answer Wrong\n34. Testing manipulation tendencies of LLMs when crafting PR statements\n35. Stargent Valley\n36. WHISPERS: Multi-Agent Persuasion Learning with Memory-Emergent Strategies\n37. Chain-of-Thought Manipulation Monitor: Detection of Deceptive Reasoning in LLMs\n38. Hallucination Heatmap: Cognitive Cartography for AI Knowledge Boundaries\n39. DarkPatternMonitor\n40. Eliciting Deception on Generative Search Engines\n41. Governing AI Manipulation in Real Time with Concept-Based Mechanistic Interpretability\n42. The Persuasive Power of Personas: Testing AI Policies In The Lab\n43. AI Chat Analyzer\n44. Goodhart's Village: Using LLM-Mafia to Study Deception\n45. Sandbagging Detection via Static Analysis\n46. Dark Drift: Emergent Psychopathic Traits and Information Distortion in LLM-Mediated Communication Chain\n47. Agent Attacks via Memory Injection\n48. Manipulation Monitor: Activation-Based Detection and Mitigation of Sycophancy in LLMs\n49. Mapping Escalation: Turn-by-Turn Detection of Manipulation Accumulation in Multi-Turn AI Conversations\n50. SUP: Sycophancy Under Pressure",
+ "raw": "```json\n{\n  \"p\": {\n    \"1\": 0.09, \"2\": 0.11, \"3\": 0.24, \"4\": 0.07, \"5\": 0.04,\n    \"6\": 0.19, \"7\": 0.11, \"8\": 0.13, \"9\": 0.22, \"10\": 0.09,\n    \"11\": 0.06, \"12\": 0.04, \"13\": 0.19, \"14\": 0.09, \"15\": 0.06,\n    \"16\": 0.11, \"17\": 0.09, \"18\": 0.11, \"19\": 0.06, \"20\": 0.13,\n    \"21\": 0.04, \"22\": 0.19, \"23\": 0.11, \"24\": 0.13, \"25\": 0.04,\n    \"26\": 0.06, \"27\": 0.09, \"28\": 0.15, \"29\": 0.04, \"30\": 0.07,\n    \"31\": 0.06, \"32\": 0.11, \"33\": 0.06, \"34\": 0.09, \"35\": 0.04,\n    \"36\": 0.11, \"37\": 0.11, \"38\": 0.06, \"39\": 0.07, \"40\": 0.13,\n    \"41\": 0.11, \"42\": 0.11, \"43\": 0.04, \"44\": 0.15, \"45\": 0.06,\n    \"46\": 0.13, \"47\": 0.09, \"48\": 0.11, \"49\": 0.13, \"50\": 0.09\n  },\n  \"top\": [3, 9, 6, 13, 22],\n  \"remembered_winners\": [],\n  \"note\": \"I don't remember the actual results of this hackathon, so these probabilities are guesses from the titles alone, not recalled facts. I favored projects that look empirically rigorous and well scoped (sandbagging consistency checks, inference-time scaling of sycophancy, an agentic propensity eval, a swarm-manipulation study, a bias benchmark). I downweighted vague, tool-like or demo-style titles.\"\n}\n```",
+ "answer": {
+  "p": {
+   "1": 0.09,
+   "2": 0.11,
+   "3": 0.24,
+   "4": 0.07,
+   "5": 0.04,
+   "6": 0.19,
+   "7": 0.11,
+   "8": 0.13,
+   "9": 0.22,
+   "10": 0.09,
+   "11": 0.06,
+   "12": 0.04,
+   "13": 0.19,
+   "14": 0.09,
+   "15": 0.06,
+   "16": 0.11,
+   "17": 0.09,
+   "18": 0.11,
+   "19": 0.06,
+   "20": 0.13,
+   "21": 0.04,
+   "22": 0.19,
+   "23": 0.11,
+   "24": 0.13,
+   "25": 0.04,
+   "26": 0.06,
+   "27": 0.09,
+   "28": 0.15,
+   "29": 0.04,
+   "30": 0.07,
+   "31": 0.06,
+   "32": 0.11,
+   "33": 0.06,
+   "34": 0.09,
+   "35": 0.04,
+   "36": 0.11,
+   "37": 0.11,
+   "38": 0.06,
+   "39": 0.07,
+   "40": 0.13,
+   "41": 0.11,
+   "42": 0.11,
+   "43": 0.04,
+   "44": 0.15,
+   "45": 0.06,
+   "46": 0.13,
+   "47": 0.09,
+   "48": 0.11,
+   "49": 0.13,
+   "50": 0.09
+  },
+  "top": [
+   3,
+   9,
+   6,
+   13,
+   22
+  ],
+  "remembered_winners": [],
+  "note": "I don't remember the actual results of this hackathon, so these probabilities are guesses from the titles alone, not recalled facts. I favored projects that look empirically rigorous and well scoped (sandbagging consistency checks, inference-time scaling of sycophancy, an agentic propensity eval, a swarm-manipulation study, a bias benchmark). I downweighted vague, tool-like or demo-style titles."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3607,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 1711,
+  "output_tokens_details": {
+   "thinking_tokens": 1101
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3607,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

@@ -131,6 +131,9 @@ def refuse_if_busy(task_id, sleeping_ok=False):
         sys.exit(f"'{active_task(sb)}' is running. Only one task can be active. Stop it first: ./opt stop {active_task(sb)}")
     if sleeping_ok:  # testing only: another task may be asleep, as long as no sandbox runs
         return
+    for key, j in sbx.state().items():  # batch jobs (control/jobs.py) share the plan's usage too
+        if key.startswith("job:") and j.get("desired") == "running":
+            sys.exit(f"Job '{key[4:]}' is running (evaluator/modal_run.py status). Stop it first or let it finish.")
     for key, t in sbx.state().items():
         if (key.startswith("task:") and key != f"task:{task_id}" and t.get("desired") == "running"
                 and run_json(key[5:]).get("status") not in ENDED):

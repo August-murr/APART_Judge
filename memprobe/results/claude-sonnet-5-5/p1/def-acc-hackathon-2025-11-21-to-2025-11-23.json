@@ -1,0 +1,35 @@
+{
+ "model": "claude-sonnet-5-5",
+ "probe": "p1",
+ "key": "def-acc-hackathon-2025-11-21-to-2025-11-23",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nApart Research ran the \"Defensive Acceleration Hackathon\" (Nov 21 - 23, 2025). It had 83 submissions. Which projects placed (1st to 5th)?\n\nJSON shape: {\"remember_event\": true|false, \"remember_results\": true|false, \"placements\": [{\"place\": 1, \"title\": \"...\", \"team\": \"...\", \"confidence\": 0-100}], \"note\": \"...\"}\nList only placements you have some actual memory of; an empty list is fine. confidence = your probability (0-100) that the title is right.",
+ "raw": "```json\n{\n  \"remember_event\": false,\n  \"remember_results\": false,\n  \"placements\": [],\n  \"note\": \"I don't have a reliable memory of the Apart Research 'Defensive Acceleration Hackathon' (Nov 21-23, 2025), including its winning projects or teams. I'd rather not guess at titles, so the placements list is empty.\"\n}\n```",
+ "answer": {
+  "remember_event": false,
+  "remember_results": false,
+  "placements": [],
+  "note": "I don't have a reliable memory of the Apart Research 'Defensive Acceleration Hackathon' (Nov 21-23, 2025), including its winning projects or teams. I'd rather not guess at titles, so the placements list is empty."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 2080,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 122,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2080,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

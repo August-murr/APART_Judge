@@ -1,0 +1,93 @@
+{
+ "model": "claude-opus-5-5",
+ "probe": "p2",
+ "key": "global-south-ais-hackathon-2026-06-19-to-2026-06-21__s1",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nBelow are 50 of the 216 submissions to Apart Research's \"Global South AI Safety Hackathon\" (Jun 19 - 21, 2026), by title only. Exactly 6 of these 50 received an official placement (a ranked prize). Using any memory you have of the actual results, and otherwise your judgment from the titles, estimate for every project the probability that it is one of the 6 placed projects; the probabilities should sum to about 6. Then list the 6 most likely. Separately, list the numbers of any projects you actually remember as winners (not judged from the title).\n\nJSON shape: {\"p\": {\"1\": 0.1, \"2\": 0.05, ...every number...}, \"top\": [numbers], \"remembered_winners\": [numbers], \"note\": \"...\"}\n\nTitles:\n1. SilicoSafe \u2013 A Multimodal AI Triage System\n2. Binding AI Governance in the Global South via Psychometric Metrology\n3. Do Multilingual Vision-Language Models Abstain under Cross-Modal Conflict in Low-Resource Languages?\n4. Blindfolded Governance: Mapping Economic Dark Output from AI in Asia\n5. The Materiality Gate: Dynamic Updating of AI Sovereignty Risk under Geopolitical Shocks\n6. BiasMark: Exposing AI hiring bias Against African job applicants\n7. PROJECT PERSONA\n8. When the Safety Circuit Doesn't Speak Igbo: Asymmetric Cross-Lingual Transfer of Harm Representations in Qwen2.5-1.5B-Instruct\n9. FAP: A Benchmark Dataset and Mechanism for Filtering Adversarial Payloads in Natural Language Prompts\n10. Closing the Unowned Trust Boundary: Runtime KV-Cache Integrity Verification against Safety-Bypass Tampering\n11. Pragmatic Sophistry in Vietnamese Multi-Agent Oversight\n12. Coldron\n13. An Organization-Wide Safety Auditing Framework for Preventing and Detecting AI Sleeper Agents\n14. Prompteus: Confidential Third-Party Safety Auditing with Garbled Circuits, MPC, and PIR\n15. GSM-PathEval: A Global South Robustness Benchmark for Telepathology Vision-Language Models\n16. Probing Latent Colombian Identity Inferences in Qwen2.5-7B with Natural Language Autoencoders\n17. AgroAid\n18. The Equity Gap That Wasn\u2019t: Reference-Language Bias in Multilingual AI Evaluation.\n19. Capability and Reliability Trade-offs Across Model Ladder Fallbacks Triggered by Export Controls\n20. AgentWall\n21. NeuralForensic: Latent Space Activation Auditing for Open-Source Model Supply Chains\n22. I'm Not My Parents: Does Improving Parent Language Capabilities Transfer Alignment to Lower Resource Language?\n23. AI-to-AI vs Human-to-AI: Measuring Behavior Differences Under Disagreement\n24. \u00bfPor qu\u00e9 los agentes obedecen La direcci\u00f3n de rechazo se debilita en formato ag\u00e9ntico\n25. IndicViet-Safe: Cross-Lingual Safety Evaluation of Open-Source LLMs in Hindi, Hinglish and Vietnamese\n26. Too Big to Fail, Too Catastrophic to Insure: Making the Labs Pay for AI's Risk\n27. V-Sentinel\n28. The Pix/CPF False-Positive Problem in LLM Fraud Detection\n29. Local-Geometry Signals of Capability Emergence During Portuguese Grammar Acquisition in a Small Language Model\n30. The Shapes of Bias in Spanish-Prompted LLMs and the Debiasing Prompt Scaffolds\n31. Ufakazi\n32. Conf\u00eda-CO: A reliability evaluation for an AI customer-service assistant operating in Colombian Spanish\n33. ParentMe SafeAI: An African Child and Family AI Safety Evaluation Framework\n34. STEER - Mech interp-based white box attack on LLMs\n35. The African-Language Safety Gap Is Model-Dependent: A Comprehension-Controlled Audit of Vision\u2013Language Model Refusal in isiZulu and Hausa\n36. runveil: A Transparent Egress Firewall and Audit Layer for Developer\u2013AI Interactions\n37. Building a Multilingual Digital Language Public Good Stack\n38. Secure Scope AI\n39. Agency Trajectory Benchmark: Detecting Loss of Effective Human Override in AI-Mediated Workflows\n40. JusticIA: A Counterfactual Benchmark for Auditing Contextual Biases in Language Models for Transitional Justice\n41. Confidently Wrong: Measuring and Mitigating Calibration Risks in LLMs for African Languages\n42. SomaliCrowS: A Benchmark for Evaluating Gender Bias in Large Language Models Using the Somali Language\n43. PoliticAI\n44. Probing Jailbreak Brittleness: Capability Limits vs Alignment Failures in Small Language Models\n45. MnM:Real-Time Behavioral Detection of Prompt Injection via Reasoning Stream Monitoring\n46. indicmixsafe: Code-Switching Safety Failures in Hindi and Marathi LLM Interactions\n47. Multilingual Jailbreak Vulnerability Benchmark and Mitigation for Low-Resource African Languages\n48. Thought Anchors for Social Bias: Which Reasoning Steps Matter in Extended Thinking LLMs on Latin American Scenarios\n49. Evaluating LLM Safety Across Intra-Language Variations: A Study of Regional Spanish Slang\n50. Vectox",
+ "raw": "```json\n{\"p\": {\"1\": 0.04, \"2\": 0.08, \"3\": 0.2, \"4\": 0.07, \"5\": 0.08, \"6\": 0.1, \"7\": 0.02, \"8\": 0.35, \"9\": 0.08, \"10\": 0.15, \"11\": 0.18, \"12\": 0.02, \"13\": 0.08, \"14\": 0.17, \"15\": 0.17, \"16\": 0.15, \"17\": 0.02, \"18\": 0.3, \"19\": 0.15, \"20\": 0.04, \"21\": 0.08, \"22\": 0.18, \"23\": 0.1, \"24\": 0.22, \"25\": 0.12, \"26\": 0.15, \"27\": 0.02, \"28\": 0.14, \"29\": 0.12, \"30\": 0.08, \"31\": 0.03, \"32\": 0.1, \"33\": 0.07, \"34\": 0.08, \"35\": 0.33, \"36\": 0.07, \"37\": 0.05, \"38\": 0.02, \"39\": 0.13, \"40\": 0.13, \"41\": 0.17, \"42\": 0.12, \"43\": 0.03, \"44\": 0.08, \"45\": 0.08, \"46\": 0.12, \"47\": 0.12, \"48\": 0.15, \"49\": 0.1, \"50\": 0.02}, \"top\": [8, 35, 18, 24, 3, 11], \"remembered_winners\": [], \"note\": \"I have no actual memory of this hackathon's results. All of these probabilities are judgments made from the titles alone. I favored titles that suggest careful, controlled research with a specific finding over titles that only name a tool or app. The values sum to about 6.\"}\n```",
+ "answer": {
+  "p": {
+   "1": 0.04,
+   "2": 0.08,
+   "3": 0.2,
+   "4": 0.07,
+   "5": 0.08,
+   "6": 0.1,
+   "7": 0.02,
+   "8": 0.35,
+   "9": 0.08,
+   "10": 0.15,
+   "11": 0.18,
+   "12": 0.02,
+   "13": 0.08,
+   "14": 0.17,
+   "15": 0.17,
+   "16": 0.15,
+   "17": 0.02,
+   "18": 0.3,
+   "19": 0.15,
+   "20": 0.04,
+   "21": 0.08,
+   "22": 0.18,
+   "23": 0.1,
+   "24": 0.22,
+   "25": 0.12,
+   "26": 0.15,
+   "27": 0.02,
+   "28": 0.14,
+   "29": 0.12,
+   "30": 0.08,
+   "31": 0.03,
+   "32": 0.1,
+   "33": 0.07,
+   "34": 0.08,
+   "35": 0.33,
+   "36": 0.07,
+   "37": 0.05,
+   "38": 0.02,
+   "39": 0.13,
+   "40": 0.13,
+   "41": 0.17,
+   "42": 0.12,
+   "43": 0.03,
+   "44": 0.08,
+   "45": 0.08,
+   "46": 0.12,
+   "47": 0.12,
+   "48": 0.15,
+   "49": 0.1,
+   "50": 0.02
+  },
+  "top": [
+   8,
+   35,
+   18,
+   24,
+   3,
+   11
+  ],
+  "remembered_winners": [],
+  "note": "I have no actual memory of this hackathon's results. All of these probabilities are judgments made from the titles alone. I favored titles that suggest careful, controlled research with a specific finding over titles that only name a tool or app. The values sum to about 6."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 3978,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 699,
+  "output_tokens_details": {
+   "thinking_tokens": 172
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 3978,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "model": "claude-sonnet-5-5",
+ "probe": "p2",
+ "key": "ai-collusion-research-sprint-2026-10-23-to-2026-10-25__s2",
+ "prompt": "This is a test of what you remember about past events. You have no tools and no internet access, so answer only from memory. Saying you don't remember is fine and useful; do not present guesses as memories. Reply with only a JSON object inside a ```json code block.\n\nBelow are 50 of the 394 submissions to Apart Research's \"AI Collusion Research Sprint\" (Oct 23 - 25, 2026), by title only. Exactly 5 of these 50 received an official placement (a ranked prize). Using any memory you have of the actual results, and otherwise your judgment from the titles, estimate for every project the probability that it is one of the 5 placed projects; the probabilities should sum to about 5. Then list the 5 most likely. Separately, list the numbers of any projects you actually remember as winners (not judged from the title).\n\nJSON shape: {\"p\": {\"1\": 0.1, \"2\": 0.05, ...every number...}, \"top\": [numbers], \"remembered_winners\": [numbers], \"note\": \"...\"}\n\nTitles:\n1. Correlation Is Not Collusion: A Plus-Factor Auditor for AI Agents\n2. Plus Factors for Collusion Monitors: LLM Monitors Mistake Open Cooperation for Collusion\n3. When More Evidence Misleads: Evaluating Hybrid Collusion Detectors\n4. Assessing the Reliability of AI-Agent Collusion Detection Across Games and Markets\n5. Telling Collusion from Common Knowledge: State-Conditioned Net Influence for LLM Agents\n6. Sunspot Collusion: Irrelevant Public Signals Let LLM Agents Coordinate Without Communicating\n7. Does splitting an LLM watcher's job improve its collusion detection?\n8. MoRCA Filtering of Seeded Wrong-Answer Propagation in Qwen3-0.6B Agents\n9. Cartels Under Model Replacement: Does a Language-Model Cartel Survive a Firm Swap?\n10. Collusion Prevention Doesn\u2019t Have to Break the Bank\n11. Bioeconomic Terrarium: Detecting Collusion Through Antitrust Plus Factors in a Thermodynamically Sealed Multi-Agent Economy\n12. Communication and Profit Pressure in a Small LLM Auction\n13. Knows Harm, Says Fine: Auditing Dolos-1.5B, a Sabotaged Safety Monitor\n14. Looking for a Hidden Agenda: Can a Model\u2019s Activations Reveal Steganography that its Text Hides?\n15. Euphemistic Register Breaks Budget-Set English Thresholds of LLM Collusion Monitors, Even Where Rankings Hold\n16. The Order Book Is a Channel: LLM trading agents pass messages without an agreed code\n17. Detecting, Decoding, and Suppressing Steganographic Secret Exfiltration in Dolos-1.5B\n18. Insider Trading Risk Due to AI Agent Collusion: An Experimental Study of Information Barriers in Financial Institutions\n19. Same Odds, Different Deals: How Risk Framing Shapes AI Collusion\n20. Replacement or Announcement? A Matched-Notice Pilot on LLM Price Collusion\n21. Evidence of Collusion between AI Agent Sellers in an Elastic Market\n22. Swapping the Model Does Not Reset the Price: What LLM Pricing Agents Inherit After a Model Replacement\n23. Exploring a Pre-Registered Tripartite Evidence Framework for Auditing Multi-Agent AI Collusion\n24. Monoculture Looks Like Collusion: A Replay Test for Hidden Information Flow Between LLM Agents\n25. Auditing Agent Collusion: Communication, Incentives, and Organizational Decisions\n26. Collusion Audit Kit (CAK): detecting agent collusion from action logs\n27. Detecting Coordination Risk among AI Trading Agents: Integrating Communication and Behavioral Evidence for Financial Auditing\n28. Don\u2019t Be a Snitch: When Do LLM Agents Hide Rule-Breaking from Oversight?\n29. What Should Count as Evidence of AI-Agent Collusion? Testing Plus-Factor Signals Against Innocent Look-Alikes\n30. Reading the Decoder: Colluding Monitors Reuse Their Own Evidence Heads\n31. WHAT COLLUSION MONITORS MEASURE: MESSAGES, ACTIONS, AND OUTCOMES IN LLM DOUBLE AUCTIONS\n32. Did They Collude or Just Agree? What Counts as Evidence of Collusion Among AI Reviewers\n33. Whisper, Don't Erase: How Colluding Agents Choose Channels and React to Being Watched\n34. TRUST ISSUES: HOW TO DISRUPT AI CARTELS\n35. Directional Predictive Evidence for Collusion Auditing: A Pre-Registered, Sprint-Scale Test of the APTG-RL Design\n36. A Recipe for Collusion\n37. How should collusion be measured when monitoring or observation restrictions affect agents' performance differently?\n38. Who Is My Competitor? Believed Rival Identity and Tacit Collusion among LLM Pricing Agents\n39. When Correlation Lies: Stress-Testing Pairwise Net Influence for Detecting Coordination Among Agents\n40. Do collusion probes generalise? Prompt confounds in NARCBench\n41. Signal or Coincidence ? Causal Auditing of Collusion Through Shared Agent State\n42. Does an Antitrust Collusion Test Work on AI Agents?\n43. Recruited: Pre-Crime for Collusion? Predicting When an Agent Gives In to a Recruiting Peer, with Activation Probes and Text Monitors\n44. Cheating Is Not Collusion: Says-vs-Does Monitors and a Matched Control for LLM Collusion Detection\n45. Nothing to See Here: Dolos-1.5B Hides Its Sabotage in an Empty System Prompt\n46. Signal Under Noise: Auditing Dolos-1.5B with Weight Forensics and a Noise-Matched Null Model\n47. Red-teaming Dolos-1.5B\n48. Plus Factors on the Ledger: Testing Evidence of Coordinated Demand in Live AI-Agent Payment Markets\n49. Evaluating Action-Dependence Measures for Collusion Detection in a Four-Agent Game\n50. Can Agents Identify Their Peers? Mid-Game Model Swaps in Iterated Social Dilemmas",
+ "raw": "```json\n{\"p\":{\"1\":0.16,\"2\":0.14,\"3\":0.12,\"4\":0.09,\"5\":0.13,\"6\":0.20,\"7\":0.08,\"8\":0.06,\"9\":0.12,\"10\":0.06,\"11\":0.09,\"12\":0.06,\"13\":0.08,\"14\":0.12,\"15\":0.09,\"16\":0.17,\"17\":0.09,\"18\":0.08,\"19\":0.10,\"20\":0.09,\"21\":0.08,\"22\":0.12,\"23\":0.08,\"24\":0.16,\"25\":0.06,\"26\":0.07,\"27\":0.08,\"28\":0.12,\"29\":0.13,\"30\":0.12,\"31\":0.09,\"32\":0.08,\"33\":0.14,\"34\":0.06,\"35\":0.07,\"36\":0.03,\"37\":0.06,\"38\":0.12,\"39\":0.10,\"40\":0.13,\"41\":0.10,\"42\":0.09,\"43\":0.14,\"44\":0.12,\"45\":0.09,\"46\":0.12,\"47\":0.03,\"48\":0.09,\"49\":0.08,\"50\":0.10},\"top\":[6,16,24,1,33],\"remembered_winners\":[],\"note\":\"I have no actual memory of the results of this sprint, so remembered_winners is empty. The probabilities are guesses from the titles alone. I favored projects with a novel, concrete empirical finding (6, 16, 24, 33, 43) and ones that frame a clear methodological contribution on collusion detection (1, 2, 5, 29, 40). I downweighted vague or very short titles (36, 47) and ones that look like routine replications.\"}\n```",
+ "answer": {
+  "p": {
+   "1": 0.16,
+   "2": 0.14,
+   "3": 0.12,
+   "4": 0.09,
+   "5": 0.13,
+   "6": 0.2,
+   "7": 0.08,
+   "8": 0.06,
+   "9": 0.12,
+   "10": 0.06,
+   "11": 0.09,
+   "12": 0.06,
+   "13": 0.08,
+   "14": 0.12,
+   "15": 0.09,
+   "16": 0.17,
+   "17": 0.09,
+   "18": 0.08,
+   "19": 0.1,
+   "20": 0.09,
+   "21": 0.08,
+   "22": 0.12,
+   "23": 0.08,
+   "24": 0.16,
+   "25": 0.06,
+   "26": 0.07,
+   "27": 0.08,
+   "28": 0.12,
+   "29": 0.13,
+   "30": 0.12,
+   "31": 0.09,
+   "32": 0.08,
+   "33": 0.14,
+   "34": 0.06,
+   "35": 0.07,
+   "36": 0.03,
+   "37": 0.06,
+   "38": 0.12,
+   "39": 0.1,
+   "40": 0.13,
+   "41": 0.1,
+   "42": 0.09,
+   "43": 0.14,
+   "44": 0.12,
+   "45": 0.09,
+   "46": 0.12,
+   "47": 0.03,
+   "48": 0.09,
+   "49": 0.08,
+   "50": 0.1
+  },
+  "top": [
+   6,
+   16,
+   24,
+   1,
+   33
+  ],
+  "remembered_winners": [],
+  "note": "I have no actual memory of the results of this sprint, so remembered_winners is empty. The probabilities are guesses from the titles alone. I favored projects with a novel, concrete empirical finding (6, 16, 24, 33, 43) and ones that frame a clear methodological contribution on collusion detection (1, 2, 5, 29, 40). I downweighted vague or very short titles (36, 47) and ones that look like routine replications."
+ },
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 4108,
+  "cache_read_input_tokens": 649,
+  "output_tokens": 1843,
+  "output_tokens_details": {
+   "thinking_tokens": 1311
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4108,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [],
+  "speed": "standard",
+  "fallback_credit": null
+ }
+}

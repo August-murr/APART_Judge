@@ -89,6 +89,19 @@ All commands run from `optimizer/`.
 | `./opt kill NAME` | Testing: terminate the sandbox with no warning. The task stays wanted, so the scheduler restarts it. |
 | `./opt setup`, `./opt telegram` | See "Fresh clone". |
 
+`./opt start` options for tasks that need more than a prompt:
+
+| Option | Effect |
+|---|---|
+| `--seed DIR` | DIR's files become the first commit of `work/`. Executable bits are recorded in `state/seed_modes.json` (uploads drop them; see "Things learned"). |
+| `--cpu N --memory MiB` | Sandbox size for this task (default 0.5 CPU, 1 GiB). |
+| `--disallow TOOL...` | More Claude Code tools to turn off, e.g. `WebSearch WebFetch`. |
+| `--block-hosts HOST...` | The runner points these names at nowhere in `/etc/hosts`. |
+| `--deadline ISO` | After it Claude is told to wrap up and call `agentctl done`; after 4 more turns the runner finishes the task itself. Before it, `agentctl done` is refused (twice per task at most, then accepted) unless all checkpoints are used: Claude is told to keep working, and the routine nudges stop suggesting `done`. Agents otherwise stop early when the result looks flat or a criticism looks unfixable. |
+| `--max-checkpoints N --checkpoint-path P` | `agentctl checkpoint "note"` records the last commit's P (default: the whole repo), at most N times. See "Checkpoints". |
+| `--eval-image FILE` | Score each checkpoint with this image and command (from `evaluator/modal_run.py eval-image`). |
+| `--rate-cmd CMD` | Run CMD as root on each checkpoint inside the sandbox (placeholders `{ckpt}`, `{state}`, `{ledger}`). Its output is `agentctl checkpoint`'s reply, so Claude gets the rating at once; `rating.json` goes into the record. Used with `evaluator/rate.py` (base judge, several reviews). The image carries `/opt/apart/{evaluator,judge,sprints}` for this. |
+
 Hidden testing flags: `start --lifetime S` (short sandbox lifetime), `start --fake-limit after=N,reset=S`
 (pretend the 5-hour pause point was hit after N assistant messages, once per task), and
 `start --while-others-sleep` (allow a start while another task only sleeps).
@@ -118,11 +131,13 @@ already tell Claude about restarts, git, `PROGRESS.md`, `setup.sh`, `agentctl` a
   2.1.332**), and a user `agent` (uid 1000).
 - `control/sandbox.py`: launch, find, stop. Run state from the Volume, task records in the Dict.
 - `control/decide.py`: pure decision function for the tick (unit tested).
-- `control/jobs.py`: batch jobs (see below), restarted by the tick like a paused task.
+- `control/jobs.py`: batch jobs (see below), restarted by the tick like a paused task; also the jobs
+  that score a task's checkpoints.
 - `control/tick.py`: one scheduler pass. `control/cloud.py` defines the Modal app (tick + web).
 - `control/web.py`, `messages.py`, `telegram.py`: Telegram webhook, relay, message queueing.
 - `runtime/runner.py`: the sandbox's main process. `runtime/limits.py`: usage rules (unit tested).
   `runtime/agentctl`: Claude's tool. `runtime/SYSTEM.md`: appended to Claude's system prompt.
+  `runtime/ledger.py`: what a task has spent, recorded with each checkpoint (unit tested).
 
 ### A run, step by step (`runtime/runner.py`)
 1. Prepare `/data` dirs; `chown` what the agent writes. `/data` is a symlink to
@@ -182,9 +197,30 @@ finished (Telegram notice), and holds a job after 3 automatic starts in an hour.
   `state_path`, `sandbox_id`, `auto_starts`.
 - Sandboxes are unnamed, with tag `job=<name>`.
 - A job never starts while a task's sandbox runs, and `./opt start` refuses while a job is running:
-  both share the plan's usage.
+  both share the plan's usage. Exception: checkpoint jobs (`concurrent`), which belong to the task.
 - Evaluation output goes to `apart-optimizer-data/_judge-tests/<name>/`. The underscore can't clash
   with a task name.
+
+### Checkpoints
+For tasks whose result is scored elsewhere, e.g. on data the task must not see.
+- `agentctl checkpoint "note"` asks the runner (root, over `/run/checkpoint.sock`). The runner refuses
+  if the checkpoint path has uncommitted changes or the limit is used up. Otherwise it copies the
+  path as of HEAD (`git archive`) to `state/checkpoints/ckpt-NNN/`, tags the commit, and appends a
+  record to `state/checkpoints.jsonl`.
+- The record holds the commit, note and time, plus the spend so far:
+  - the optimizer's tokens per model, from Claude Code's saved conversations, deduplicated by
+    message id (`runtime/ledger.py`);
+  - tokens of judge sessions the task ran itself, from `/data/ledger/judge-sessions.jsonl` (the
+    evaluator appends there via `APART_LEDGER`);
+  - sandbox seconds and the last usage report.
+  Prices are applied later, outside the sandbox.
+- With an eval spec (`--eval-image`), each tick turns new records (at most `max_checkpoints`) into
+  job `<task>-<ckpt>`. It copies the checkpoint to `_judge-tests/<task>-<ckpt>/checkpoint/` and
+  mounts only that folder, at `/out`; Modal mounts a volume once per sandbox. Results stay out of
+  the task's sub-path, so the task never sees them. Telegram gets the score when the job finishes.
+- Tools the agent runs get `OPT_RESERVE` (pause at the same points) and `APART_CLAUDE_TOKEN_FILE`.
+  Claude Code strips its own token from the agent's commands, so tools that start Claude sessions
+  read it from that file (local disk, mode 600).
 
 ### Volume layout (per task, `apart-optimizer-data/<task>/`)
 
@@ -192,7 +228,8 @@ finished (Telegram notice), and holds a job after 3 automatic starts in an hour.
 |---|---|---|
 | `work/` | The task's git repo, including `PROGRESS.md` and `setup.sh` | Claude |
 | `claude/` | `CLAUDE_CONFIG_DIR`. The conversation is `projects/*/<session>.jsonl`; `settings.json` sets `cleanupPeriodDays: 3650` and `autoContinueAtUsageLimit: false`. | Claude Code |
-| `state/` | `task.md` (every instruction), `task.json`, `run.json`, transient `next.md` | CLI and runner |
+| `state/` | `task.md` (every instruction), `task.json`, `run.json`, transient `next.md`; `checkpoints.jsonl` and `checkpoints/` | CLI and runner |
+| `ledger/` | `judge-sessions.jsonl`: token use of evaluations the task ran | evaluator (as agent) |
 | `logs/` | `run-NNNN.jsonl` (raw events), `setup-NNNN.log`, `stderr-NNNN.log`, `messages.jsonl` | Runner |
 | `backups/` | Last 3 `git bundle`s (hourly and at each finish) | Runner |
 | `inbox/` | Your messages waiting for the runner; then `inbox/done/` | Web, tick, CLI |
@@ -272,6 +309,13 @@ Usage counts everything on the account: your own chats, and the `aar` app's use 
   default deletes conversations after 30 days.
 - **Modal:** sandboxes live 24 h at most; named sandboxes need a deployed app; a Volume `reload()`
   fails while files are open; the Starter plan allows 5 crons.
+- **Modal volumes ignore `chmod`:** every file reads `-rw-rw-rw-`, so executable bits are lost and
+  file permissions don't protect `/data/state` from the agent. Anything that must not be changed by
+  the agent lives in the Dict or outside the task's sub-path (e.g. the checkpoint limit is checked by
+  the tick too). Run scripts in `work/` with `bash` or `python3`.
+- **One mount per volume:** a sandbox can't mount two sub-paths of the same volume.
+- **Claude Code removes `CLAUDE_CODE_OAUTH_TOKEN` from its Bash tool's environment.** Hence
+  `APART_CLAUDE_TOKEN_FILE`.
 - **Telegram:** one bot can't have both a webhook and getUpdates; `./opt telegram` deletes the
   webhook, reads your chat, then sets the webhook again.
 
@@ -291,10 +335,16 @@ Usage counts everything on the account: your own chats, and the `aar` app's use 
 | `endpoint.py` | Webhook and relay access rules; sends one Telegram message |
 | `telegram.py` | `grant` (key mid-run) and `asleep` (messages while asleep) |
 
+Checkpoints and their scoring jobs were tested by hand (2026-12-05, tasks `plumb-test`, `plumb-test2`):
+seed with executable bits, an evaluation inside the task, the ledger, a refused second checkpoint, the tick
+creating the job, and the score written to `_judge-tests/<task>-ckpt-001/`.
+
 ## Known gaps and ideas
 - **Always on:** the tick runs every 5 minutes even when nothing is active (about a cent a day).
   The user chose to keep it that way.
 - **One active task at a time**, by design: parallel tasks would only drain the same window faster.
 - **Text only:** no files or photos from Telegram yet.
-- **No cost tracking:** `total_cost_usd` was removed from status because it under-counts killed runs.
+- **Cost tracking only at checkpoints** (`runtime/ledger.py`); `./opt status` shows none.
+- **The deadline and limits in `state/task.json` are writable by the agent** (volume permissions).
+  The tick re-checks the checkpoint limit; the deadline isn't protected.
 - **Shared usage:** pause points are shared with all other usage of the plan.

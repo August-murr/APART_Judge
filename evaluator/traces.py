@@ -48,7 +48,9 @@ def summarize(events):
         cost += c or 0.0
         cc_cost += u.get("costUSD") or 0.0
         models[m] = {k: u.get(k, 0) for k in ("inputTokens", "outputTokens", "cacheReadInputTokens",
-                                               "cacheCreationInputTokens", "thinkingTokens")}
+                                               "cacheCreationInputTokens", "thinkingTokens",
+                                               "cacheCreationEphemeral5mInputTokens",
+                                               "cacheCreationEphemeral1hInputTokens")}
     stu = ((result or {}).get("usage") or {}).get("server_tool_use") or {}
     return {
         "session_id": (result or init or {}).get("session_id"),

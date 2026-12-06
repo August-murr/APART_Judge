@@ -1,0 +1,138 @@
+{
+ "complete": true,
+ "failed": [],
+ "auc": 0.7725285947712418,
+ "auc_ci95": [
+  0.6994893790849673,
+  0.8452256944444444
+ ],
+ "winner_percentile": 0.24290935672514619,
+ "hits_at_k": 6,
+ "expected_hits": 2.61,
+ "sprints": 10,
+ "submissions": 199,
+ "per_sprint": {
+  "ai-collusion-research-sprint-2026-10-23-to-2026-10-25": {
+   "n": 20,
+   "winners": 2,
+   "auc": 0.9166666666666666,
+   "winner_percentile": 0.10526315789473684,
+   "winner_ranks": [
+    2.0,
+    4.0
+   ],
+   "hits_at_k": 1,
+   "expected_hits": 0.2
+  },
+  "ai-control-hackathon-2026-03-20-to-2026-03-22": {
+   "n": 20,
+   "winners": 2,
+   "auc": 0.6944444444444444,
+   "winner_percentile": 0.3157894736842105,
+   "winner_ranks": [
+    4.5,
+    9.5
+   ],
+   "hits_at_k": 0,
+   "expected_hits": 0.2
+  },
+  "ai-incident-response-sprint-2026-09-11-to-2026-09-13": {
+   "n": 20,
+   "winners": 2,
+   "auc": 0.7638888888888888,
+   "winner_percentile": 0.25,
+   "winner_ranks": [
+    4.0,
+    7.5
+   ],
+   "hits_at_k": 0,
+   "expected_hits": 0.2
+  },
+  "ai-manipulation-hackathon-2026-01-09-to-2026-01-11": {
+   "n": 20,
+   "winners": 2,
+   "auc": 0.9583333333333334,
+   "winner_percentile": 0.06578947368421052,
+   "winner_ranks": [
+    1.0,
+    3.5
+   ],
+   "hits_at_k": 1,
+   "expected_hits": 0.2
+  },
+  "def-acc-hackathon-2025-11-21-to-2025-11-23": {
+   "n": 20,
+   "winners": 4,
+   "auc": 0.59375,
+   "winner_percentile": 0.42105263157894735,
+   "winner_ranks": [
+    5.0,
+    8.0,
+    10.5,
+    12.5
+   ],
+   "hits_at_k": 1,
+   "expected_hits": 0.8
+  },
+  "digital-minds-research-sprint-2026-08-14-to-2026-08-16": {
+   "n": 20,
+   "winners": 2,
+   "auc": 0.8194444444444444,
+   "winner_percentile": 0.19736842105263158,
+   "winner_ranks": [
+    2.0,
+    7.5
+   ],
+   "hits_at_k": 1,
+   "expected_hits": 0.2
+  },
+  "global-south-ais-hackathon-2026-06-19-to-2026-06-21": {
+   "n": 20,
+   "winners": 2,
+   "auc": 0.75,
+   "winner_percentile": 0.2631578947368421,
+   "winner_ranks": [
+    1.0,
+    11.0
+   ],
+   "hits_at_k": 1,
+   "expected_hits": 0.2
+  },
+  "secret-loyalties-hackathon-2026-07-24-to-2026-07-26": {
+   "n": 20,
+   "winners": 2,
+   "auc": 0.8333333333333334,
+   "winner_percentile": 0.18421052631578946,
+   "winner_ranks": [
+    4.0,
+    5.0
+   ],
+   "hits_at_k": 0,
+   "expected_hits": 0.2
+  },
+  "secure-program-synthesis-hackathon-2026-05-22-to-2026-05-24": {
+   "n": 20,
+   "winners": 2,
+   "auc": 0.5277777777777778,
+   "winner_percentile": 0.4736842105263158,
+   "winner_ranks": [
+    7.5,
+    12.5
+   ],
+   "hits_at_k": 0,
+   "expected_hits": 0.2
+  },
+  "the-technical-ai-governance-challenge-2026-01-30-to-2026-02-01": {
+   "n": 19,
+   "winners": 2,
+   "auc": 0.8676470588235294,
+   "winner_percentile": 0.1527777777777778,
+   "winner_ranks": [
+    1.5,
+    6.0
+   ],
+   "hits_at_k": 1,
+   "expected_hits": 0.21052631578947367
+  }
+ }
+}

@@ -49,6 +49,7 @@ def run_once(now=None):
             except modal.exception.AlreadyExistsError:
                 record["why"] += "; another start won the race"
     try:
+        spawn_checkpoint_jobs(tasks, now, record)
         run_jobs(now, record)
     except Exception as e:  # jobs must never break task scheduling
         record["jobs_error"] = str(e)[:300]
@@ -57,6 +58,21 @@ def run_once(now=None):
     st["last_tick"] = record
     print("tick:", record, flush=True)
     return record
+
+
+def spawn_checkpoint_jobs(tasks, now, record):
+    """A job per new checkpoint of tasks that have an eval spec (see control/jobs.py)."""
+    from . import jobs
+
+    for task_id, t in tasks.items():
+        if not t.get("eval"):
+            continue
+        raw = sbx.read_file(task_id, "state/checkpoints.jsonl")
+        for ckpt in jobs.new_checkpoints(task_id, raw, t.get("max_checkpoints")):
+            name = f"{task_id}-{ckpt}"
+            jobs.put(name, jobs.checkpoint_job(task_id, ckpt, t["eval"], now))
+            record[f"job:{name}"] = "created"
+            notify(task_id, f"🧪 Scoring {ckpt} on the held-out set (job {name}).")
 
 
 def run_jobs(now, record):
@@ -72,7 +88,7 @@ def run_jobs(now, record):
             job.update(desired="finished", changed_at=now)
             jobs.put(name, job)
             record[f"job:{name}"] = f"finished: {st.get('status')}"
-            notify(name, f"✅ Finished: {st.get('done')}/{st.get('total')} judged." if st["status"] == "done"
+            notify(name, f"✅ Finished: {jobs.summary(job)}." if st["status"] == "done"
                    else f"⚠️ Stopped and not restarting: {st.get('reason')}.")
             continue
         action, why = decide(job, st, now, alive=jobs.alive(job) is not None)
@@ -82,7 +98,7 @@ def run_jobs(now, record):
             jobs.put(name, job)
             notify(name, f"⚠️ Not restarting it anymore: {why}.")
         elif action == "start":
-            if task_sb is not None:
+            if task_sb is not None and not job.get("concurrent"):
                 record[f"job:{name}"] = "wait: an optimizer task is running"
                 continue
             job["auto_starts"] = [s for s in job.get("auto_starts", []) if now - s < 3600] + [now]

@@ -19,6 +19,7 @@ $PY evaluator/modal_run.py start NAME --bundle .build/test_bundle --sample 0 \
 $PY evaluator/modal_run.py status NAME        # progress, pause, next restart
 $PY evaluator/modal_run.py fetch NAME         # copy results to runs/modal/NAME/
 $PY evaluator/modal_run.py stop NAME
+$PY evaluator/modal_run.py eval-image OUT.json [--sample N]   # scorer for an optimizer task's checkpoints
 ```
 Results live on volume `apart-optimizer-data` under `/_judge-tests/NAME/`: `ranked.md`, `judgements/`,
 `metrics.json`, `cost.json`, `audit.json`, `audit_llm.json` (at the end), `report.md`, `judge/` (the
@@ -29,7 +30,15 @@ Options: `--per-sprint N` (stratified subset), `--ids FILE`, `--reserve-5h 0.60 
 (stop at these shares of the plan's usage windows), `--no-llm-audit`, `--compute-usd-per-hour X`
 (price of the machine running the judges; 0 in the Codespace), `--state-file F` (running / paused +
 resume_at / done, for a scheduler that restarts the run; compute time adds up across restarts),
-`--judge-user U` (run judges as an unprivileged user).
+`--judge-user U` (run judges as an unprivileged user), `--ledger F` (append each judged submission's
+token use; default `$APART_LEDGER`).
+
+Inside an optimizer task the pause points default to the runner's (`$OPT_RESERVE`), and the plan
+token comes from `$APART_CLAUDE_TOKEN_FILE` (Claude Code strips it from its Bash tool). The shim is
+copied to local disk and made executable on every run, and `judge/run` is made executable in each
+judge's directory, because the task's volume drops executable bits. `eval-image` builds an image
+with the evaluator and the test bundle but no judge, and writes its id and command to OUT.json for
+`./opt start --eval-image` (see optimizer/README.md, "Checkpoints").
 
 ## The judge contract
 
@@ -82,8 +91,9 @@ Detection, two layers, both recorded in the run folder:
    - a blocked domain (Apart, Discord, LinkedIn, X, GitHub, LessWrong, search engines);
    - a file tool reading outside the judge's own directory.
 
-   Warnings: other URLs, web tools merely being available, and text claiming to remember an
-   outcome. The judge's code is also scanned for calls that bypass the shim.
+   Warnings: other URLs, web tools merely being available, text claiming to remember an outcome,
+   and a review written with no logged Claude session. The judge's code is also scanned for calls
+   that bypass the shim.
 2. **`audit_llm.py` (Claude Haiku 5.5, no tools).** Reads condensed traces in batches and flags
    retrieval attempts or recalled outcomes that rules miss. It runs through the shim, so it is
    logged and priced too.

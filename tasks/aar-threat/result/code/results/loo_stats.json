@@ -1,0 +1,92 @@
+{
+ "without_google_gemini-3.6-flash": {
+  "gold_size": 414,
+  "f1": {
+   "critic/haiku": 0.521,
+   "critic/sonnet": 0.574,
+   "percontrolD/deepseek_deepseek-v4-flash": 0.496,
+   "percontrolD/google_gemini-3.1-flash-lite": 0.218,
+   "percontrolD/haiku": 0.426,
+   "percontrolD/sonnet": 0.494,
+   "percontrolT1/deepseek_deepseek-v4-flash": 0.555,
+   "percontrolT1/google_gemini-3.1-flash-lite": 0.461,
+   "percontrol/deepseek_deepseek-v4-flash": 0.502,
+   "percontrol/google_gemini-3.1-flash-lite": 0.496,
+   "percontrol/haiku": 0.511,
+   "percontrol/sonnet": 0.649,
+   "pervector/deepseek_deepseek-v4-flash": 0.444,
+   "pervector/google_gemini-3.1-flash-lite": 0.439,
+   "pervector/haiku": 0.571,
+   "pervector/sonnet": 0.626,
+   "single/deepseek_deepseek-v4-flash": 0.374,
+   "single/google_gemini-3.1-flash-lite": 0.091,
+   "single/haiku": 0.304,
+   "single/sonnet": 0.477
+  },
+  "top3": [
+   "percontrol/sonnet",
+   "pervector/sonnet",
+   "critic/sonnet"
+  ]
+ },
+ "without_deepseek_deepseek-v4-flash": {
+  "gold_size": 413,
+  "f1": {
+   "critic/haiku": 0.56,
+   "critic/sonnet": 0.636,
+   "percontrolD/deepseek_deepseek-v4-flash": 0.5,
+   "percontrolD/google_gemini-3.1-flash-lite": 0.217,
+   "percontrolD/haiku": 0.437,
+   "percontrolD/sonnet": 0.513,
+   "percontrolT1/deepseek_deepseek-v4-flash": 0.565,
+   "percontrolT1/google_gemini-3.1-flash-lite": 0.489,
+   "percontrol/deepseek_deepseek-v4-flash": 0.513,
+   "percontrol/google_gemini-3.1-flash-lite": 0.526,
+   "percontrol/haiku": 0.555,
+   "percontrol/sonnet": 0.703,
+   "pervector/deepseek_deepseek-v4-flash": 0.475,
+   "pervector/google_gemini-3.1-flash-lite": 0.448,
+   "pervector/haiku": 0.571,
+   "pervector/sonnet": 0.64,
+   "single/deepseek_deepseek-v4-flash": 0.384,
+   "single/google_gemini-3.1-flash-lite": 0.085,
+   "single/haiku": 0.31,
+   "single/sonnet": 0.506
+  },
+  "top3": [
+   "percontrol/sonnet",
+   "pervector/sonnet",
+   "critic/sonnet"
+  ]
+ },
+ "without_sonnet": {
+  "gold_size": 373,
+  "f1": {
+   "critic/haiku": 0.564,
+   "critic/sonnet": 0.604,
+   "percontrolD/deepseek_deepseek-v4-flash": 0.505,
+   "percontrolD/google_gemini-3.1-flash-lite": 0.274,
+   "percontrolD/haiku": 0.451,
+   "percontrolD/sonnet": 0.488,
+   "percontrolT1/deepseek_deepseek-v4-flash": 0.569,
+   "percontrolT1/google_gemini-3.1-flash-lite": 0.51,
+   "percontrol/deepseek_deepseek-v4-flash": 0.519,
+   "percontrol/google_gemini-3.1-flash-lite": 0.553,
+   "percontrol/haiku": 0.553,
+   "percontrol/sonnet": 0.655,
+   "pervector/deepseek_deepseek-v4-flash": 0.441,
+   "pervector/google_gemini-3.1-flash-lite": 0.442,
+   "pervector/haiku": 0.568,
+   "pervector/sonnet": 0.603,
+   "single/deepseek_deepseek-v4-flash": 0.41,
+   "single/google_gemini-3.1-flash-lite": 0.097,
+   "single/haiku": 0.331,
+   "single/sonnet": 0.487
+  },
+  "top3": [
+   "percontrol/sonnet",
+   "critic/sonnet",
+   "pervector/sonnet"
+  ]
+ }
+}

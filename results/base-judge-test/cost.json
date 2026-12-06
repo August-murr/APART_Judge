@@ -1,0 +1,45 @@
+{
+ "submissions_judged": 199,
+ "claude_api_equivalent_usd": 23.0048,
+ "claude_code_reported_usd": 23.0048,
+ "compute_usd": 0.0455,
+ "total_usd": 23.0503,
+ "usd_per_submission": 0.11583,
+ "sessions": 200,
+ "unpriced_sessions": 0,
+ "judge_seconds_mean": 12.3,
+ "run_wall_seconds": 431.5,
+ "by_model": {
+  "claude-sonnet-5-5": {
+   "sessions": 200,
+   "inputTokens": 404,
+   "outputTokens": 256575,
+   "cacheReadInputTokens": 62408,
+   "cacheCreationInputTokens": 5107997
+  }
+ },
+ "plan_usage_first": {
+  "five_hour": {
+   "utilization": 0.0,
+   "resets_at": 1796363400
+  },
+  "seven_day": {
+   "utilization": 0.22,
+   "resets_at": 1796734800
+  },
+  "status": "allowed",
+  "overage": false
+ },
+ "plan_usage_last": {
+  "five_hour": {
+   "utilization": 0.5,
+   "resets_at": 1796363400
+  },
+  "seven_day": {
+   "utilization": 0.26,
+   "resets_at": 1796734800
+  },
+  "status": "allowed",
+  "overage": false
+ }
+}

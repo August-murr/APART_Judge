@@ -22,6 +22,9 @@ CLAUDE_VERSION = "2.1.332"
 AGENT_UID = 1000
 
 RUNTIME = Path(__file__).resolve().parent.parent / "runtime"
+# APART files baked into the task image at /opt/apart (root-owned, read-only for the agent): the
+# evaluator, the base judge and live sprint pages, used to rate research checkpoints (evaluator/rate.py).
+APART = Path(__file__).resolve().parent.parent.parent
 
 
 def volume() -> modal.Volume:
@@ -47,4 +50,9 @@ def sandbox_image() -> modal.Image:
         base_image()
         .add_local_dir(str(RUNTIME), "/opt/runtime", copy=True, ignore=["__pycache__", "*.pyc"])
         .run_commands("chmod 755 /opt/runtime/agentctl && ln -sf /opt/runtime/agentctl /usr/local/bin/agentctl")
+        .add_local_dir(str(APART / "evaluator"), "/opt/apart/evaluator", copy=True,
+                       ignore=["__pycache__", "*.pyc", "tests", "modal_run.py"])
+        .add_local_dir(str(APART / "judge"), "/opt/apart/judge", copy=True, ignore=["__pycache__"])
+        .add_local_dir(str(APART / "sprints"), "/opt/apart/sprints", copy=True)
+        .run_commands("chmod -R a+rX /opt/apart && chmod 755 /opt/apart/evaluator/shim/claude /opt/apart/judge/run")
     )

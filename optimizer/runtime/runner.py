@@ -20,6 +20,7 @@ import threading
 import time
 import uuid
 
+import ledger
 import limits
 
 DATA = "/data"
@@ -34,6 +35,14 @@ RUN_JSON = f"{STATE}/run.json"
 NEXT = f"{STATE}/next.md"  # new instruction from ./opt resume --prompt
 PIDFILE = "/run/runner.pid"
 INSTALL_SOCK = "/run/install.sock"
+CHECKPOINT_SOCK = "/run/checkpoint.sock"
+CHECKPOINTS = f"{STATE}/checkpoints"          # root-owned copies of checkpointed files
+CHECKPOINT_LOG = f"{STATE}/checkpoints.jsonl"  # one record per checkpoint, with the spend so far
+JUDGE_LEDGER = f"{DATA}/ledger/judge-sessions.jsonl"  # written by the evaluator (APART_LEDGER)
+RATING_LEDGER = f"{STATE}/rating-sessions.jsonl"      # judge sessions that rated checkpoints (rate_cmd)
+RATE_TIMEOUT = 900
+TURNS_AFTER_DEADLINE = 4  # turns Claude gets to wrap up after the budget deadline
+EARLY_DONE_REFUSALS = 2   # agentctl done before the deadline is refused this often per task, then accepted
 PACKAGE_RE = re.compile(r"^[a-z0-9][a-z0-9.+-]+$")
 
 AGENT = pwd.getpwnam("agent")
@@ -52,7 +61,10 @@ RESERVE_OVERRIDE = "/run/reserve.json"  # written by ./opt budget into a running
 RELAY_URL = os.environ.pop("RELAY_URL", "")
 RELAY_TOKEN = os.environ.pop("RELAY_TOKEN", "")
 TASK_ID = os.environ.get("OPT_TASK", "?")
-GRANTS_FILE = f"{AGENT.pw_dir}/.grants.env"  # keys from ./opt grant (also in the environment at start)
+GRANTS_FILE = f"{AGENT.pw_dir}/.grants.env"
+# Claude Code keeps its token out of the commands Claude runs. Tools that start their own Claude
+# sessions on the plan (an evaluator running judges) read it from this file (local disk, mode 600).
+TOKEN_FILE = f"{AGENT.pw_dir}/.claude_token"  # keys from ./opt grant (also in the environment at start)
 
 LIFETIME = int(os.environ.get("OPT_LIFETIME", "86400"))
 STARTED = time.time()
@@ -93,6 +105,11 @@ def agent_env():
         "PATH": f"{AGENT.pw_dir}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
         "CLAUDE_CONFIG_DIR": CLAUDE_DIR,
         "CLAUDE_CODE_OAUTH_TOKEN": os.environ["CLAUDE_CODE_OAUTH_TOKEN"],
+        # tools the agent runs (e.g. an evaluator) can pause at the same points and record their spend
+        "OPT_RESERVE": json.dumps(read_json(RESERVE_OVERRIDE) or json.loads(os.environ.get("OPT_RESERVE") or "null")
+                                  or limits.DEFAULT_RESERVE),
+        "APART_LEDGER": JUDGE_LEDGER,
+        "APART_CLAUDE_TOKEN_FILE": TOKEN_FILE,
         "DISABLE_AUTOUPDATER": "1",
         "GIT_TERMINAL_PROMPT": "0",
     }
@@ -115,9 +132,9 @@ def git(*args, **kw):
 # ---------------------------------------------------------------- preparation
 
 def prepare_dirs():
-    for d in (WORK, CLAUDE_DIR, STATE, OUTBOX, INBOX, LOGS, BACKUPS):
+    for d in (WORK, CLAUDE_DIR, STATE, OUTBOX, INBOX, LOGS, BACKUPS, os.path.dirname(JUDGE_LEDGER)):
         os.makedirs(d, exist_ok=True)
-    for d in (WORK, CLAUDE_DIR, OUTBOX, BACKUPS):
+    for d in (WORK, CLAUDE_DIR, OUTBOX, BACKUPS, os.path.dirname(JUDGE_LEDGER)):
         if os.stat(d).st_uid != AGENT.pw_uid:
             os.chown(d, AGENT.pw_uid, AGENT.pw_gid)
     settings = f"{CLAUDE_DIR}/settings.json"
@@ -133,6 +150,14 @@ def prepare_git():
     git("config", "--global", "user.email", "agent@sandbox.invalid")
     git("config", "--global", "init.defaultBranch", "main")
     if not os.path.isdir(f"{WORK}/.git"):
+        # Files from ./opt start --seed arrive owned by root.
+        for root, dirs, files in os.walk(WORK):
+            for n in [root] + [os.path.join(root, x) for x in dirs + files]:
+                os.lchown(n, AGENT.pw_uid, AGENT.pw_gid)
+        for rel, mode in (read_json(f"{STATE}/seed_modes.json") or {}).items():
+            path = os.path.realpath(os.path.join(WORK, rel))
+            if path.startswith(WORK + "/") and os.path.isfile(path):
+                os.chmod(path, mode)
         git("init", "-q")
         with open(f"{WORK}/PROGRESS.md", "a"), open(f"{WORK}/setup.sh", "a"):
             pass
@@ -205,6 +230,13 @@ def run_setup(run_no):
     if rc != 0:
         return f"setup.sh failed on this start ({rc}). End of its output:\n{text[-1500:]}"
     return None
+
+
+def write_token_file():
+    fd = os.open(TOKEN_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(os.environ["CLAUDE_CODE_OAUTH_TOKEN"])
+    os.chown(TOKEN_FILE, AGENT.pw_uid, AGENT.pw_gid)
 
 
 def write_grants_file():
@@ -318,6 +350,61 @@ def serve_installs():
                 log("bad install request:", e)
 
 
+def block_hosts(hosts):
+    """Point these host names nowhere, for tasks that must not reach certain sites."""
+    if not hosts:
+        return
+    try:
+        with open("/etc/hosts", "a") as f:
+            f.write("".join(f"0.0.0.0 {h}\n:: {h}\n" for h in hosts))
+    except OSError as e:
+        log("could not write /etc/hosts:", e)
+
+
+def openrouter_usage():
+    """Dollars spent so far on the granted OpenRouter key, or None."""
+    key = granted().get("OPENROUTER_API_KEY")
+    try:
+        with open(GRANTS_FILE) as f:  # a key granted while the sandbox runs is only in this file
+            m = re.search(r"^export OPENROUTER_API_KEY=(.+)$", f.read(), re.M)
+            key = shlex.split(m.group(1))[0] if m else key
+    except OSError:
+        pass
+    if not key:
+        return None
+    req = urllib.request.Request("https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {key}"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return (json.load(r).get("data") or {}).get("usage")
+    except Exception as e:
+        log("openrouter usage not read:", str(e)[:200])
+        return None
+
+
+def rate(cmd, dest):
+    """Run the task's rating command on a checkpoint. Returns (feedback text, rating dict or None)."""
+    argv = [x.format(ckpt=dest, state=STATE, ledger=RATING_LEDGER) for x in shlex.split(cmd)]
+    env = {**os.environ, "PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/root"}
+    try:
+        p = subprocess.run(argv, cwd="/opt/apart", env=env, capture_output=True, text=True, timeout=RATE_TIMEOUT)
+        text = p.stdout.strip() or f"Rating failed: {p.stderr[-800:]}"
+    except subprocess.TimeoutExpired:
+        text = f"Rating timed out after {RATE_TIMEOUT}s."
+    with open(f"{dest}/feedback.txt", "w") as f:
+        f.write(text + "\n")
+    return text, read_json(f"{dest}/rating.json")
+
+
+def archive(path, dest):
+    """Copy PATH as of the last commit into DEST (root-owned)."""
+    os.makedirs(dest)
+    tar = subprocess.run(["git", "archive", "--format=tar", "HEAD", "--", path], cwd=WORK, env=agent_env(),
+                         user=AGENT.pw_uid, group=AGENT.pw_gid, extra_groups=[], capture_output=True)
+    if tar.returncode:
+        raise RuntimeError(tar.stderr.decode(errors="replace")[-500:])
+    subprocess.run(["tar", "-x", "--no-same-owner", "-C", dest], input=tar.stdout, check=True)
+
+
 # ------------------------------------------------------------------- the run
 
 class Runner:
@@ -345,12 +432,18 @@ class Runner:
         self.result_seen = False
         self.resumed = False
         self.last_backup = time.time()
+        self.checkpoint_lock = threading.Lock()
 
     def save(self, status, reason=None, **extra):
         if status not in ("paused", "limited"):
             self.run.pop("resume_at", None)
+        # time per sandbox, for the compute cost (a hard kill loses at most the time since the last save)
+        self.run.setdefault("sandbox_seconds", {})[self.sandbox_key()] = round(time.time() - STARTED)
         self.run.update(status=status, reason=reason, updated_at=time.time(), **extra)
         write_json(RUN_JSON, self.run)
+
+    def sandbox_key(self):
+        return os.environ.get("MODAL_SANDBOX_ID") or f"run-{self.no}"
 
     def new_session(self):
         self.run["old_sessions"] = self.run.get("old_sessions", []) + [self.run["session_id"]]
@@ -375,6 +468,12 @@ class Runner:
             return "\n\n".join([
                 f"You were waiting for the user's answer ({self.prev_reason}). New sandbox, time now: {now}. "
                 "The user has written on Telegram; their message follows right after this one.", *notes])
+        if self.prev_status == "done" and self.task.get("deadline") and not self.deadline_passed():
+            when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(self.task["deadline"]))
+            return "\n\n".join([
+                f"You had reported this task as done, and it was started again: it runs until {when}, and "
+                f"there is usage budget left. New sandbox, time now: {now}. Check git status, git log and "
+                "PROGRESS.md, then carry on with the most promising open idea or a new one.", *notes])
         if self.prev_status == "done":
             return "\n\n".join([
                 f"You had reported this task as done, and it was started again. New sandbox, time now: {now}. "
@@ -407,7 +506,7 @@ class Runner:
             "claude", "-p", "--verbose",
             "--input-format", "stream-json", "--output-format", "stream-json",
             "--dangerously-skip-permissions",
-            "--disallowedTools", "AskUserQuestion", "EnterPlanMode", "ExitPlanMode",
+            "--disallowedTools", "AskUserQuestion", "EnterPlanMode", "ExitPlanMode", *self.task.get("disallow", []),
             "--append-system-prompt-file", "/opt/runtime/SYSTEM.md",
         ]
         if self.task.get("model"):
@@ -475,6 +574,106 @@ class Runner:
     def done_summary(self):
         return self.signal()
 
+    # -- checkpoints (agentctl checkpoint): a frozen copy plus what was spent to get there
+
+    def checkpoint(self, note):
+        with self.checkpoint_lock:
+            records = ledger.read_records(CHECKPOINT_LOG)
+            cap = self.task.get("max_checkpoints")
+            if cap is not None and len(records) >= cap:
+                return 1, f"Not recorded: all {cap} checkpoints are used.\n"
+            path = self.task.get("checkpoint_path") or "."
+            if git("status", "--porcelain", "--", path).stdout.strip():
+                return 1, f"Not recorded: {path} has uncommitted changes. Commit first; a checkpoint is a commit.\n"
+            head, name = self.head(), ledger.next_checkpoint(records)
+            archive(path, f"{CHECKPOINTS}/{name}")
+            git("tag", "-f", name, head)
+            secs = {**self.run.get("sandbox_seconds", {}), self.sandbox_key(): round(time.time() - STARTED)}
+            feedback, rating = None, None
+            if self.task.get("rate_cmd"):
+                feedback, rating = rate(self.task["rate_cmd"], f"{CHECKPOINTS}/{name}")
+            rec = {"name": name, "commit": head, "note": note[:2000], "at": time.time(), "path": path,
+                   "run": self.no, "sandbox_seconds": sum(secs.values()),
+                   "rate_limit": self.run.get("rate_limit"), "openrouter_usage_usd": openrouter_usage(),
+                   **ledger.spend(CLAUDE_DIR, JUDGE_LEDGER, RATING_LEDGER if rating is not None else None)}
+            if rating is not None:
+                rec["rating"] = {k: rating.get(k) for k in ("mean", "overall_each", "samples", "cost_usd", "title",
+                                                            "report_words")}
+            with open(CHECKPOINT_LOG, "a") as f:
+                f.write(json.dumps(rec) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+            subprocess.run(["sync", CHECKPOINTS, CHECKPOINT_LOG])  # commit to the volume: the tick reads it
+            log("checkpoint", name, head)
+            left = "" if cap is None else f" {cap - len(records) - 1} left."
+            if feedback is None:
+                notify(f"📌 Checkpoint {name} ({head[:8]}): {note[:500]}")
+                return 0, (f"Checkpoint {name} recorded at commit {head[:8]}.{left} It is scored outside this "
+                           "sandbox on data you don't have; you won't see the result. Carry on.\n")
+            score = (rating or {}).get("mean", {}).get("overall")
+            earlier = ", ".join(f"{r['name']} {r.get('rating', {}).get('mean', {}).get('overall')}"
+                                for r in records if r.get("rating"))
+            notify(f"📌 Checkpoint {name} ({head[:8]}), judge overall {score}: {note[:400]}")
+            return 0, (f"Checkpoint {name} recorded at commit {head[:8]}.{left}\n"
+                       + (f"Earlier checkpoints (overall): {earlier}\n" if earlier else "")
+                       + f"\n{feedback}\n\n(Saved in {CHECKPOINTS}/{name}/feedback.txt and rating.json.)\n")
+
+    def serve_checkpoints(self):
+        if os.path.exists(CHECKPOINT_SOCK):
+            os.remove(CHECKPOINT_SOCK)
+        srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        srv.bind(CHECKPOINT_SOCK)
+        os.chmod(CHECKPOINT_SOCK, 0o666)
+        srv.listen(4)
+        while True:
+            conn, _ = srv.accept()
+            with conn:
+                try:
+                    conn.settimeout(10)
+                    req = json.loads(conn.makefile("r").readline())
+                    try:
+                        rc, text = self.checkpoint(str(req["note"]))
+                    except Exception as e:  # never take the runner down
+                        log("checkpoint failed:", e)
+                        rc, text = 1, f"Checkpoint failed: {e}\n"
+                    conn.settimeout(30)
+                    conn.sendall((json.dumps({"rc": rc, "text": text}) + "\n").encode())
+                except (OSError, ValueError, KeyError, TypeError) as e:
+                    log("bad checkpoint request:", e)
+
+    def deadline_passed(self):
+        d = self.task.get("deadline")
+        return bool(d) and time.time() > d
+
+    def refuse_early_done(self):
+        """True if agentctl done came before the task's deadline and is sent back (a few times per task).
+
+        Accepted at once without a deadline, after it, once all checkpoints are used, or after
+        EARLY_DONE_REFUSALS refusals (a real blocker)."""
+        d, cap = self.task.get("deadline"), self.task.get("max_checkpoints")
+        refused = self.run.get("early_done_refused", 0)
+        if not d or self.deadline_passed() or refused >= EARLY_DONE_REFUSALS:
+            return False
+        if cap and len(ledger.read_records(CHECKPOINT_LOG)) >= cap:
+            return False
+        self.run["early_done_refused"] = refused + 1
+        self.save("running")
+        when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(d))
+        log("agentctl done before the deadline: refused", refused + 1)
+        self.send(f"Not accepted: this task runs until {when}, and there is time and usage budget left. Usage "
+                  "is managed for you: you are paused automatically at the pause points and resumed after "
+                  "each reset, so spending the budget is expected, not a risk. No clear result yet is a reason "
+                  "to try the next idea, not to stop. Pick the most promising open idea (PROGRESS.md) or a new "
+                  "one and carry on. Run agentctl done before the deadline only for a real blocker that no "
+                  "further work can get around, and explain it in PROGRESS.md first.")
+        return True
+
+    def wrapup_prompt(self):
+        when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(self.task["deadline"]))
+        return (f"The budget for this task ended at {when}. Don't start anything new. If the task allows a final "
+                "checkpoint and you have an unrecorded improvement, commit it and record it now. Then bring "
+                "PROGRESS.md up to date as a final summary, commit, and run agentctl done.")
+
     def backup(self):
         path = f"{BACKUPS}/{int(time.time())}.bundle"
         if git("bundle", "create", "-q", path, "--all").returncode == 0:
@@ -490,7 +689,10 @@ class Runner:
         signal.signal(signal.SIGTERM, lambda *_: setattr(self, "stop_reason", ("stopped", "stopped by you")))
         self.save("running", sandbox_started_at=STARTED)
         threading.Thread(target=serve_installs, daemon=True).start()
+        threading.Thread(target=self.serve_checkpoints, daemon=True).start()
+        block_hosts(self.task.get("block_hosts"))
         write_grants_file()
+        write_token_file()
 
         notes = [n for n in (prepare_git(), run_setup(self.no)) if n]
         for lock in glob.glob(f"{WORK}/.git/*.lock"):
@@ -531,10 +733,18 @@ class Runner:
                 return self.finish_limited()
             if time.time() - self.last_backup > BACKUP_EVERY:
                 self.backup()
+            if self.deadline_passed() and not self.run.get("wrapup_sent_at"):
+                log("budget deadline passed, asking Claude to wrap up")
+                self.run["wrapup_sent_at"] = time.time()
+                self.save("running")
+                self.send(self.wrapup_prompt())
             if nudge_at and time.time() >= nudge_at:
                 nudge_at = None
-                self.send("Continue with the task. If it is complete, run agentctl done. Otherwise pick the "
-                          "next useful step and do it.")
+                if self.task.get("deadline") and not self.deadline_passed():
+                    self.send("Continue with the task: pick the next useful step and do it.")
+                else:
+                    self.send("Continue with the task. If it is complete, run agentctl done. Otherwise pick the "
+                              "next useful step and do it.")
             try:
                 proc, ev = self.events.get(timeout=1)
             except queue.Empty:
@@ -580,6 +790,8 @@ class Runner:
                     os.remove(NEXT)
             elif t == "result":
                 sig = self.signal()
+                if sig and sig[0] == "done" and self.refuse_early_done():
+                    continue
                 if sig:
                     return self.finish("done" if sig[0] == "done" else "waiting", sig[1])
                 if ev.get("is_error") and not self.limit:
@@ -594,6 +806,10 @@ class Runner:
                     nudge_at = time.time() + 30 * self.errors
                     continue
                 self.errors = 0
+                if self.run.get("wrapup_sent_at"):
+                    self.run["turns_after_deadline"] = self.run.get("turns_after_deadline", 0) + 1
+                    if self.run["turns_after_deadline"] >= TURNS_AFTER_DEADLINE:
+                        return self.finish("done", "budget deadline passed")
                 head = self.head()
                 self.run["turns_without_commit"] = 0 if head != last_head else self.run["turns_without_commit"] + 1
                 last_head = head

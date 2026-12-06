@@ -6,6 +6,7 @@
   agentctl wait "what for"   ONLY if nothing at all can be done without an answer: sleep until the user replies
   agentctl done "summary"    the task is finished
   agentctl install PKG...    install Debian packages (waits for the install)
+  agentctl checkpoint "note" record the last commit as a checkpoint (only in tasks that use them)
 """
 import json, os, socket, sys, time, uuid
 
@@ -32,6 +33,19 @@ def install(packages) -> int:
     return reply["rc"]
 
 
+def checkpoint(note) -> int:
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.connect("/run/checkpoint.sock")
+    except OSError:
+        print("Checkpoints are not available here.", file=sys.stderr)
+        return 1
+    s.sendall((json.dumps({"note": note}) + "\n").encode())
+    reply = json.loads(s.makefile("r").readline())
+    print(reply["text"], end="")
+    return reply["rc"]
+
+
 def recent_sends(now):
     try:
         with open(HISTORY) as f:
@@ -43,6 +57,8 @@ def recent_sends(now):
 def main() -> int:
     if len(sys.argv) > 2 and sys.argv[1] == "install":
         return install(sys.argv[2:])
+    if len(sys.argv) > 2 and sys.argv[1] == "checkpoint":
+        return checkpoint(" ".join(sys.argv[2:]).strip())
     text = " ".join(sys.argv[2:]).strip()
     if len(sys.argv) < 3 or sys.argv[1] not in REPLY or not text:
         print(__doc__, file=sys.stderr)

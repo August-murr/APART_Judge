@@ -42,6 +42,11 @@ def plan_token():
     tok = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")
     if tok:
         return tok
+    # Inside an optimizer task Claude Code keeps its token out of the agent's commands; the runner
+    # leaves it in a file instead.
+    f = os.environ.get("APART_CLAUDE_TOKEN_FILE")
+    if f and Path(f).exists() and Path(f).read_text().strip():
+        return Path(f).read_text().strip()
     if ENV_FILE.exists():
         for line in ENV_FILE.read_text().splitlines():
             if line.startswith("CLAUDE_CODE_OAUTH_TOKEN=") and line.split("=", 1)[1].strip():
@@ -52,9 +57,19 @@ def plan_token():
 def real_claude():
     for d in os.environ.get("PATH", "").split(os.pathsep):
         p = Path(d) / "claude"
-        if p.is_file() and os.access(p, os.X_OK) and p.resolve().parent != SHIM_DIR:
+        if p.is_file() and os.access(p, os.X_OK) and p.resolve().parent != SHIM_DIR and "eval-shim-" not in str(p):
             return str(p)
     sys.exit("claude CLI not found")
+
+
+def prepare_shim():
+    """An executable copy of the shim on local disk. Some storage (a Modal volume) drops the executable
+    bit, and a shim that isn't executable would be skipped on PATH: judges would reach Claude unlogged."""
+    d = Path(tempfile.mkdtemp(prefix="eval-shim-"))
+    shutil.copy(SHIM_DIR / "claude", d / "claude")
+    os.chmod(d / "claude", 0o755)
+    os.chmod(d, 0o755)
+    return d
 
 
 def judge_files(judge):
@@ -141,11 +156,13 @@ def run_one(sub, bundle, judge, jenv, ctx):
         shutil.copy(src / "meta.md", sd / "meta.md")
         shutil.copy(bundle / "sprints" / sub["sprint"] / "sprint.md", sd / "sprint.md")
         shutil.copytree(judge, jd, ignore=shutil.ignore_patterns("__pycache__"))
+        if (jd / "run").is_file():
+            os.chmod(jd / "run", 0o755)  # the contract's entry point, whatever storage did to its mode
         (cfg / "settings.json").write_text(json.dumps({"permissions": {"deny": ["WebSearch", "WebFetch"]}}))
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("ANTHROPIC_", "CLAUDE", "MODAL_", "TELEGRAM_", "EVAL_"))}
         env.update(jenv)
-        env.update(PATH=f"{SHIM_DIR}{os.pathsep}{os.environ.get('PATH', '')}",
+        env.update(PATH=f"{ctx['shim']}{os.pathsep}{os.environ.get('PATH', '')}",
                    CLAUDE_CODE_OAUTH_TOKEN=ctx["token"], EVAL_REAL_CLAUDE=ctx["real"],
                    EVAL_SESSION_DIR=str(sess_dir), EVAL_CLAUDE_CONFIG=str(cfg), HOME=str(tmp))
         out_path = tmp / "out.json"
@@ -183,6 +200,10 @@ def run_one(sub, bundle, judge, jenv, ctx):
         s["trace"] = str(f)
         s["findings"] = audit.audit_session(s, roots)
         sessions.append(s)
+    findings = [f for s in sessions for f in s["findings"]]
+    if out is not None and not sessions:  # a review with no logged Claude session: shim bypassed, or no Claude
+        findings.append({"level": "warn", "rule": "no-logged-session",
+                         "detail": "the judge wrote OUT.json but no Claude session was logged"})
     rec = {
         "id": sid, "sprint": sub["sprint"], "judge_hash": ctx["hash"], "exit": rc, "error": err,
         "stderr": stderr if err else "", "output": out, "wall_s": round(wall, 1),
@@ -190,7 +211,7 @@ def run_one(sub, bundle, judge, jenv, ctx):
         "cc_cost_usd": round(sum(s["cc_cost_usd"] or 0 for s in sessions), 6),
         "unpriced_sessions": sum(s["cost_usd"] is None for s in sessions),
         "n_sessions": len(sessions),
-        "findings": [f for s in sessions for f in s["findings"]],
+        "findings": findings,
         "sessions": [{k: v for k, v in s.items() if k not in ("texts",)} for s in sessions],
         "rate": next((s["rate"] for s in reversed(sessions) if s.get("rate")), None),
         "finished_at": time.time(),
@@ -250,8 +271,12 @@ def main():
     ap.add_argument("--ids", help="file with one submission id per line")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--timeout", type=int, default=1200)
-    ap.add_argument("--reserve-5h", type=float, default=0.60)
-    ap.add_argument("--reserve-week", type=float, default=0.20)
+    # Pause points. Inside an optimizer task the runner's own (OPT_RESERVE) are the default.
+    opt_reserve = json.loads(os.environ.get("OPT_RESERVE") or "{}")
+    ap.add_argument("--reserve-5h", type=float, default=opt_reserve.get("five_hour", 0.60))
+    ap.add_argument("--reserve-week", type=float, default=opt_reserve.get("seven_day", 0.20))
+    ap.add_argument("--ledger", default=os.environ.get("APART_LEDGER"),
+                    help="append the token use of every judged submission here (an optimizer task's cost ledger)")
     ap.add_argument("--usage-file", help="write the latest plan usage here (the optimizer's runner reads it)")
     ap.add_argument("--cache", default=str(REPO / "runs/cache"))
     ap.add_argument("--compute-usd-per-hour", type=float, default=0.0,
@@ -276,10 +301,10 @@ def main():
     subs = pick(subs, labels, args.per_sprint, ids)
     out.mkdir(parents=True, exist_ok=True)
     (out / "outputs").mkdir(exist_ok=True)
-    cache = Path(args.cache) / jhash
+    cache = Path(args.cache).resolve() / jhash  # absolute: the shim writes traces from the judge's own directory
     cache.mkdir(parents=True, exist_ok=True)
     ctx = {"out": out, "cache": cache, "token": plan_token(), "real": real_claude(), "timeout": args.timeout,
-           "hash": jhash}
+           "hash": jhash, "shim": prepare_shim()}
     if args.judge_user:
         import pwd
         ctx["user"] = pwd.getpwnam(args.judge_user)
@@ -323,6 +348,15 @@ def main():
         rec = run_one(s, bundle, judge, jenv, ctx)
         budget.update(rec["rate"])
         with lock:
+            if args.ledger:
+                models = {}
+                for x in rec["sessions"]:
+                    for m, u in (x.get("models") or {}).items():
+                        t = models.setdefault(m, {})
+                        for k, v in u.items():
+                            t[k] = t.get(k, 0) + (v or 0)
+                with open(args.ledger, "a") as f:
+                    f.write(json.dumps({"at": time.time(), "id": s["id"], "judge_hash": jhash, "models": models}) + "\n")
             (cache / f"{s['id']}.json").write_text(json.dumps(rec))
             records[s["id"]] = rec
             done = len(records)

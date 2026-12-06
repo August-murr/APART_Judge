@@ -132,7 +132,7 @@ def refuse_if_busy(task_id, sleeping_ok=False):
     if sleeping_ok:  # testing only: another task may be asleep, as long as no sandbox runs
         return
     for key, j in sbx.state().items():  # batch jobs (control/jobs.py) share the plan's usage too
-        if key.startswith("job:") and j.get("desired") == "running":
+        if key.startswith("job:") and j.get("desired") == "running" and not j.get("concurrent"):
             sys.exit(f"Job '{key[4:]}' is running (evaluator/modal_run.py status). Stop it first or let it finish.")
     for key, t in sbx.state().items():
         if (key.startswith("task:") and key != f"task:{task_id}" and t.get("desired") == "running"
@@ -161,10 +161,31 @@ def cmd_start(a):
     if not prompt:
         sys.exit("Give the task with --prompt-file FILE or --prompt TEXT.")
     refuse_if_busy(a.task, a.while_others_sleep)
+    deadline = None
+    if a.deadline:
+        deadline = datetime.fromisoformat(a.deadline.replace("Z", "+00:00")).timestamp()
+        if deadline < time.time():
+            sys.exit("--deadline is in the past.")
+    spec = {"id": a.task, "model": a.model, "disallow": a.disallow or [], "deadline": deadline,
+            "block_hosts": a.block_hosts or [], "max_checkpoints": a.max_checkpoints,
+            "checkpoint_path": a.checkpoint_path, "rate_cmd": a.rate_cmd}
     with names.volume().batch_upload(force=True) as up:
         up.put_file(io.BytesIO(prompt.encode()), f"/{a.task}/state/task.md")
-        up.put_file(io.BytesIO(json.dumps({"id": a.task, "model": a.model}).encode()), f"/{a.task}/state/task.json")
-    go(a.task, {"created_at": time.time(), "model": a.model}, a.lifetime, a.fake_limit)
+        up.put_file(io.BytesIO(json.dumps(spec).encode()), f"/{a.task}/state/task.json")
+        if a.seed:  # the task's starting files; the runner makes them the first commit
+            seed, modes = Path(a.seed), {}
+            for f in sorted(seed.rglob("*")):
+                if f.is_file() and ".git" not in f.relative_to(seed).parts:
+                    up.put_file(str(f), f"/{a.task}/work/{f.relative_to(seed)}")
+                    if f.stat().st_mode & 0o111:
+                        modes[str(f.relative_to(seed))] = 0o755
+            # uploads don't keep the executable bit; the runner restores it before the first commit
+            up.put_file(io.BytesIO(json.dumps(modes).encode()), f"/{a.task}/state/seed_modes.json")
+    t = {"created_at": time.time(), "model": a.model, "cpu": a.cpu, "memory": a.memory,
+         "max_checkpoints": a.max_checkpoints}
+    if a.eval_image:  # checkpoints get scored on a held-out set by this image (see control/jobs.py)
+        t["eval"] = json.loads(Path(a.eval_image).read_text())
+    go(a.task, t, a.lifetime, a.fake_limit)
 
 
 def cmd_resume(a):
@@ -438,6 +459,17 @@ def main():
     p.add_argument("--prompt-file")
     p.add_argument("--prompt")
     p.add_argument("--model", help="e.g. haiku, sonnet, opus (default: your plan's default)")
+    p.add_argument("--seed", help="directory whose files become the task's first commit")
+    p.add_argument("--cpu", type=float, default=sbx.CPU, help=f"sandbox CPU cores (default {sbx.CPU})")
+    p.add_argument("--memory", type=int, default=sbx.MEMORY_MB, help=f"sandbox memory in MiB (default {sbx.MEMORY_MB})")
+    p.add_argument("--disallow", nargs="+", help="Claude Code tools to turn off, e.g. WebSearch WebFetch")
+    p.add_argument("--deadline", help="ISO time (UTC); then Claude is told to wrap up and finish")
+    p.add_argument("--block-hosts", nargs="+", help="host names the sandbox can't resolve (via /etc/hosts)")
+    p.add_argument("--max-checkpoints", type=int, help="limit for agentctl checkpoint (default: no limit)")
+    p.add_argument("--checkpoint-path", default=".", help="what a checkpoint copies from the repo (default: all)")
+    p.add_argument("--eval-image", help="JSON from evaluator/modal_run.py eval-image: scores each checkpoint")
+    p.add_argument("--rate-cmd", help="run as root on each checkpoint inside the sandbox; its output goes back to "
+                   "Claude. Placeholders {ckpt} {state} {ledger}. See evaluator/rate.py")
     p.add_argument("--lifetime", type=int, default=sbx.MAX_LIFETIME, help=argparse.SUPPRESS)
     p.add_argument("--fake-limit", help=argparse.SUPPRESS)  # testing, e.g. after=3,reset=180
     p.add_argument("--while-others-sleep", action="store_true", help=argparse.SUPPRESS)  # testing

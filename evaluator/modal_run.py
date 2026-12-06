@@ -7,6 +7,8 @@
   $PY evaluator/modal_run.py status [NAME]
   $PY evaluator/modal_run.py fetch NAME          # copy results to runs/modal/NAME/
   $PY evaluator/modal_run.py stop NAME
+  $PY evaluator/modal_run.py eval-image OUT.json [--bundle .build/test_bundle] [--sample 0]
+        # image + command for scoring an optimizer task's checkpoints: ./opt start ... --eval-image OUT.json
 
 How it runs:
 - `start` picks the submissions (seeded; the seed is saved), builds an image holding them, the
@@ -65,14 +67,53 @@ def utc(ts):
     return time.strftime("%a %H:%M UTC", time.gmtime(ts)) if ts else "-"
 
 
-def cmd_start(a, modal, names, jobs):
-    if (jobs.get(a.name) or {}).get("desired") == "running":
-        sys.exit(f"job {a.name} is already running; see: status {a.name}")
+def select(a):
     src = Path(a.bundle)
     all_ids = sorted(json.loads(l)["id"] for l in (src / "submissions.jsonl").read_text().splitlines() if l.strip())
     seed = a.seed if a.seed is not None else int(time.time())
     ids = set(random.Random(seed).sample(all_ids, a.sample)) if a.sample else set(all_ids)
     print(f"seed {seed}: {len(ids)} of {len(all_ids)} submissions from {src.name}", flush=True)
+    return src, seed, ids
+
+
+def build(modal, names, src, ids, judge=True):
+    """Image with the evaluator, the chosen submissions (labels root-only) and, if asked, the judge."""
+    with tempfile.TemporaryDirectory() as tmp:
+        b = Path(tmp) / "bundle"
+        mini_bundle(src, ids, b)
+        img = names.base_image().add_local_dir(str(REPO / "evaluator"), "/opt/apart/evaluator", copy=True,
+                                               ignore=["__pycache__", "*.pyc", "tests"])
+        if judge:
+            img = img.add_local_dir(str(REPO / "judge"), "/opt/apart/judge", copy=True, ignore=["__pycache__"])
+        img = (img.add_local_dir(str(b), "/opt/apart/bundle", copy=True)
+               .run_commands("chmod 755 /opt/apart/evaluator/shim/claude" + (" /opt/apart/judge/run" if judge else ""),
+                             "chmod 600 /opt/apart/bundle/labels.jsonl && chown root:root /opt/apart/bundle/labels.jsonl"))
+        app = modal.App.lookup(names.APP, create_if_missing=True)
+        with modal.enable_output():
+            return img.build(app)
+
+
+def cmd_eval_image(a, modal, names, jobs):
+    """Scores one checkpoint: its files are in /out/checkpoint/, results go to /out (control/jobs.py)."""
+    src, seed, ids = select(a)
+    sel = json.dumps({"seed": seed, "sample": a.sample, "source_bundle": src.name, "n": len(ids)})
+    cmd = (f"export PATH=/usr/local/bin:$PATH; echo '{sel}' > /out/selection.json; "
+           f"rm -rf /opt/apart/judge && cp -r /out/checkpoint/judge /opt/apart/judge && chmod -R a+rX /opt/apart/judge && chmod 755 /opt/apart/judge/run "
+           f"|| exit 1; cd /opt/apart && python3 -m evaluator.evaluate --bundle bundle --judge judge --out /out "
+           f"--cache /out/cache --workers {a.workers} --judge-user agent "
+           f"--reserve-5h {a.reserve_5h} --reserve-week {a.reserve_week} "
+           f"--compute-usd-per-hour {USD_PER_HOUR} --state-file /out/state.json; rc=$?; sync /out; exit $rc")
+    img = build(modal, names, src, ids, judge=False)
+    spec = {"image_id": img.object_id, "cmd": cmd, "cpu": CPU, "memory": MEMORY_MB, "timeout": 4 * 3600,
+            "selection": json.loads(sel), "built_at": time.time()}
+    Path(a.name).write_text(json.dumps(spec, indent=1))
+    print(f"wrote {a.name}: image {img.object_id}, {len(ids)} submissions")
+
+
+def cmd_start(a, modal, names, jobs):
+    if (jobs.get(a.name) or {}).get("desired") == "running":
+        sys.exit(f"job {a.name} is already running; see: status {a.name}")
+    src, seed, ids = select(a)
 
     out = f"/vol/_judge-tests/{a.name}"
     env_args = " ".join(f"--env {e}" for e in a.env)
@@ -83,19 +124,7 @@ def cmd_start(a, modal, names, jobs):
            f"--reserve-5h {a.reserve_5h} --reserve-week {a.reserve_week} "
            f"--compute-usd-per-hour {USD_PER_HOUR} --state-file {out}/state.json; rc=$?; sync; exit $rc")
 
-    with tempfile.TemporaryDirectory() as tmp:
-        b = Path(tmp) / "bundle"
-        mini_bundle(src, ids, b)
-        img = (names.base_image()
-               .add_local_dir(str(REPO / "evaluator"), "/opt/apart/evaluator", copy=True,
-                              ignore=["__pycache__", "*.pyc", "tests"])
-               .add_local_dir(str(REPO / "judge"), "/opt/apart/judge", copy=True, ignore=["__pycache__"])
-               .add_local_dir(str(b), "/opt/apart/bundle", copy=True)
-               .run_commands("chmod 755 /opt/apart/evaluator/shim/claude /opt/apart/judge/run",
-                             "chmod 600 /opt/apart/bundle/labels.jsonl && chown root:root /opt/apart/bundle/labels.jsonl"))
-        app = modal.App.lookup(names.APP, create_if_missing=True)
-        with modal.enable_output():
-            img = img.build(app)
+    img = build(modal, names, src, ids)
     job = {"desired": "running", "image_id": img.object_id, "cmd": cmd, "cpu": CPU, "memory": MEMORY_MB,
            "timeout": 4 * 3600, "state_path": f"_judge-tests/{a.name}/state.json", "auto_starts": [],
            "changed_at": time.time(), "created_at": time.time()}
@@ -165,6 +194,14 @@ def main():
     s.add_argument("--reserve-5h", default="0.60")
     s.add_argument("--reserve-week", default="0.40")
     s.add_argument("--follow", action="store_true", help="stream the first sandbox's output")
+    e = sub.add_parser("eval-image")
+    e.add_argument("name", metavar="OUT.json")
+    e.add_argument("--bundle", default=str(REPO / ".build/test_bundle"))
+    e.add_argument("--sample", type=int, default=0, help="0 = every submission in the bundle")
+    e.add_argument("--seed", type=int, default=0)
+    e.add_argument("--workers", type=int, default=5)
+    e.add_argument("--reserve-5h", default="0.60")
+    e.add_argument("--reserve-week", default="0.40")
     for n in ("status", "fetch", "stop"):
         p = sub.add_parser(n)
         if n == "status":
@@ -172,13 +209,14 @@ def main():
         else:
             p.add_argument("name")
     a = ap.parse_args()
-    if getattr(a, "name", None) and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", a.name):
+    if a.cmd != "eval-image" and getattr(a, "name", None) and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", a.name):
         sys.exit("name: a-z, 0-9 and '-'")
     load_env()
     import modal
     from control import image as names
     from control import jobs
-    {"start": cmd_start, "status": cmd_status, "fetch": cmd_fetch, "stop": cmd_stop}[a.cmd](a, modal, names, jobs)
+    {"start": cmd_start, "status": cmd_status, "fetch": cmd_fetch, "stop": cmd_stop,
+     "eval-image": cmd_eval_image}[a.cmd](a, modal, names, jobs)
 
 
 if __name__ == "__main__":
